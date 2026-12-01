@@ -4,7 +4,7 @@
 #   ./scripts/check.sh            execução completa
 #   ./scripts/check.sh --fast     sem o build do frontend
 #
-# Os testes do backend usam um PostgreSQL real (veja `make db`).
+# Os testes do backend usam um MySQL real (veja `make db`).
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -48,12 +48,14 @@ guard_secrets() {
 db_up() {
   "$PY" - <<'EOF'
 import os, sys
-import psycopg
-url = os.environ.get("TEST_ADMIN_URL", "postgresql://projeta:projeta@127.0.0.1:55432/postgres")
+from urllib.parse import urlsplit
+import pymysql
+u = urlsplit(os.environ.get("TEST_ADMIN_URL", "mysql://root:root@127.0.0.1:53306/mysql"))
 try:
-    psycopg.connect(url, connect_timeout=3).close()
+    pymysql.connect(host=u.hostname, port=u.port or 3306, user=u.username, password=u.password,
+                    connect_timeout=3).close()
 except Exception as e:
-    print(f"PostgreSQL de teste indisponível ({type(e).__name__}). Rode: make db", file=sys.stderr)
+    print(f"MySQL de teste indisponível ({type(e).__name__}). Rode: make db", file=sys.stderr)
     sys.exit(1)
 EOF
 }

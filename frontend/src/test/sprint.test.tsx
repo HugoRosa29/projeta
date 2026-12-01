@@ -195,4 +195,37 @@ describe("tela de sprints", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Encerrar sprint" }));
     expect(post).toHaveBeenCalledWith("/sprints/s1/close", { carry_to: "backlog" });
   });
+
+  it("sprint encerrada amplia para o relatório detalhado", async () => {
+    const summary: SprintSummary = {
+      goal: "Publicar a busca",
+      planned_end: "2026-12-07",
+      committed: { tasks: 3, minutes: 300 },
+      added: { tasks: 1, minutes: 60 },
+      removed: 0,
+      done: { tasks: 2, minutes: 180 },
+      not_done: { tasks: 2, minutes: 180 },
+      unestimated: 0,
+      carried: { to: "Sprint 2", items: [{ id: "c1", title: "Filtro por data" }] },
+    };
+    const closed = sprint({ status: "closed", end_date: "2026-12-05", summary });
+    vi.spyOn(api, "get").mockResolvedValue(data({ sprints: [closed] }));
+    const onOpen = vi.fn();
+    const tasks = [
+      task({ id: "d1", title: "Indexar", sprint_id: "s1", status: "done", estimate_minutes: 120, assignee_id: "u1", assignee_name: "Ana" }),
+      task({ id: "d2", title: "Tela de busca", sprint_id: "s1", status: "done", estimate_minutes: 60, assignee_id: "u1", assignee_name: "Ana" }),
+    ];
+    wrap(<SprintsView projectId="p1" tasks={tasks} onOpen={onOpen} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByText(/Sprints encerradas/));
+    await user.click(screen.getByRole("button", { name: "Ver detalhes da Sprint 1" }));
+    const dlg = screen.getByRole("dialog");
+    expect(within(dlg).getByText(/Encerrada antes do previsto/)).toBeInTheDocument();
+    expect(within(dlg).getByRole("row", { name: /Comprometidas no início 3 5h/ })).toBeInTheDocument();
+    expect(within(dlg).getByText("Foram para a Sprint 2.")).toBeInTheDocument();
+    expect(within(dlg).getByText("2 tarefa(s) · 3h")).toBeInTheDocument();
+    await user.click(within(dlg).getByRole("button", { name: /Filtro por data/ }));
+    expect(onOpen).toHaveBeenCalledWith("c1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

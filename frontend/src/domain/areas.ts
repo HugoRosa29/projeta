@@ -48,26 +48,31 @@ export function pickArea(areas: Area[], id: string | null): Area | null {
   return areas.find((a) => a.id === id) ?? null;
 }
 
-/** Divide a área do próprio espaço em um bloco por pasta (na ordem das pastas) e um bloco com o
- *  que ficou fora de pasta. Pasta sem projeto no recorte não vira bloco. Sem pasta com projeto,
- *  as áreas voltam como vieram: o setor que não usa pastas vê o mesmo de antes. */
-export function splitByFolder(areas: Area[], folders: Folder[]): Area[] {
-  const own = areas.find((a) => a.own);
-  if (!own || !folders.length) return areas;
-  const inFolder = new Map<string, PortfolioRow[]>();
-  const loose: PortfolioRow[] = [];
+/** Divide o panorama em um bloco por pasta do espaço (na ordem das pastas). A pasta junta os
+ *  próprios projetos e os recebidos que o espaço guardou nela (o servidor manda em `folder_id` a
+ *  pasta *deste* espaço): o projeto da DISID guardado em "ERP" sai do bloco da DISID e vai para o
+ *  bloco "ERP". O que ficou fora de pasta continua no bloco da sua área; a área que ficou vazia
+ *  some. Pasta sem projeto no recorte não vira bloco. Sem pasta com projeto, as áreas voltam como
+ *  vieram: o setor que não usa pastas vê o mesmo de antes. */
+export function splitByFolder(areas: Area[], folders: Folder[], ownId: string): Area[] {
+  if (!folders.length) return areas;
   const known = new Set(folders.map((f) => f.id));
-  for (const r of own.rows) {
-    if (r.folder_id && known.has(r.folder_id)) inFolder.set(r.folder_id, [...(inFolder.get(r.folder_id) ?? []), r]);
-    else loose.push(r);
+  const filed = (r: PortfolioRow) => !!r.folder_id && known.has(r.folder_id);
+  const inFolder = new Map<string, PortfolioRow[]>();
+  const rest: Area[] = [];
+  for (const a of areas) {
+    for (const r of a.rows) if (filed(r)) inFolder.set(r.folder_id!, [...(inFolder.get(r.folder_id!) ?? []), r]);
+    const left = a.rows.filter((r) => !filed(r));
+    if (!left.length) continue;
+    // Com pastas em uso, o bloco do próprio espaço passa a ser o "sem pasta".
+    rest.push(left.length === a.rows.length && !a.own ? a : { ...a, rows: left, summary: summarize(left), loose: a.own || undefined });
   }
   if (!inFolder.size) return areas;
   const blocks: Area[] = folders
     .filter((f) => inFolder.has(f.id))
     .map((f) => {
       const rows = inFolder.get(f.id)!;
-      return { id: `pasta-${f.id}`, label: f.name, own: true, rows, summary: summarize(rows), folder: f.id, portfolioArea: own.id };
+      return { id: `pasta-${f.id}`, label: f.name, own: true, rows, summary: summarize(rows), folder: f.id, portfolioArea: ownId };
     });
-  if (loose.length) blocks.push({ ...own, rows: loose, summary: summarize(loose), loose: true });
-  return [...blocks, ...areas.filter((a) => a !== own)];
+  return [...blocks, ...rest];
 }

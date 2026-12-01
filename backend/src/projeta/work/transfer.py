@@ -19,10 +19,9 @@ from datetime import UTC, date, datetime
 from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from ..db import Ctx
+from ..db import Ctx, Jsonb
 from ..errors import BadRequestError
 from ..identity.access import is_uuid, membership
 from ..identity.policy import CONFIGURABLE_ROLES, PERMISSIONS, ROLES, assert_can
@@ -612,7 +611,7 @@ def import_workspace(
             role = p.role if p.role in ROLES else "member"
             ctx.run(
                 "INSERT INTO workspace_members(workspace_id, user_id, role) VALUES (%s,%s,%s) "
-                "ON CONFLICT DO NOTHING",  # quem já está no destino mantém o perfil de lá
+                "ON DUPLICATE KEY UPDATE workspace_members.workspace_id = workspace_members.workspace_id",  # quem já está no destino mantém o perfil de lá
                 (ws, row["id"], role),
             )
             summary["people_linked"] += 1
@@ -667,8 +666,8 @@ def import_workspace(
                 if user_id:
                     ctx.run(
                         "INSERT INTO project_members(project_id, user_id, roles) VALUES (%s,%s,%s) "
-                        "ON CONFLICT DO NOTHING",
-                        (pid[p.ref], user_id, m.roles),
+                        "ON DUPLICATE KEY UPDATE project_members.project_id = project_members.project_id",
+                        (pid[p.ref], user_id, Jsonb(m.roles)),
                     )
                 elif m.person in matriculas:
                     invited.add(matriculas[m.person])
@@ -793,7 +792,7 @@ def import_workspace(
                 t.progress,
                 t.phase,
                 t.is_milestone,
-                [str(x)[:60] for x in t.labels],
+                Jsonb([str(x)[:60] for x in t.labels]),
                 t.position,
                 author(t.created_by),
                 when(t.created_at),
@@ -832,7 +831,7 @@ def import_workspace(
         for d in t.depends_on:
             ctx.run(
                 "INSERT INTO task_dependencies(task_id, depends_on_id) VALUES (%s,%s) "
-                "ON CONFLICT DO NOTHING",
+                "ON DUPLICATE KEY UPDATE task_dependencies.task_id = task_dependencies.task_id",
                 (tid[t.ref], tid[d]),
             )
     # Cada projeto importado nasce com a linha de base inicial (datas como vieram no arquivo).
@@ -871,6 +870,6 @@ def import_workspace(
 def _invite(ctx: Ctx, project_id: str, matricula: str) -> None:
     ctx.run(
         "INSERT INTO project_invites(project_id, matricula, invited_by) VALUES (%s,%s,%s) "
-        "ON CONFLICT DO NOTHING",
+        "ON DUPLICATE KEY UPDATE project_invites.project_id = project_invites.project_id",
         (project_id, matricula, ctx.user_id),
     )

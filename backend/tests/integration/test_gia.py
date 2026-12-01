@@ -85,7 +85,7 @@ def test_nova_entrada_atualiza_perfil_sem_duplicar_e_mudar_de_lotacao_entra_no_n
     assert c.last.json()["user"]["name"] == "Ana Maria Souza"
     assert {w["name"] for w in meus_espacos(c) if w["kind"] == "team"} == {"GETIN", "ASCOM"}
     with uow(NOBODY) as ctx:
-        assert ctx.one("SELECT count(*)::int AS n FROM users")["n"] == 1
+        assert ctx.one("SELECT count(*) AS n FROM users")["n"] == 1
 
 
 def test_sem_lotacao_so_tem_espaco_pessoal(gia):
@@ -108,7 +108,7 @@ def test_senha_errada_nao_cria_conta_nem_sessao(gia):
     assert c.last.status_code == 401
     assert c.get("/api/v1/me").status_code == 401
     with uow(NOBODY) as ctx:
-        assert ctx.one("SELECT count(*)::int AS n FROM users")["n"] == 0
+        assert ctx.one("SELECT count(*) AS n FROM users")["n"] == 0
 
 
 def test_resposta_de_sucesso_sem_cd_usuario_nao_autentica(gia, monkeypatch):

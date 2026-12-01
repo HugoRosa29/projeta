@@ -13,9 +13,7 @@ import contextlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from psycopg.types.json import Jsonb
-
-from ..db import Ctx
+from ..db import Ctx, Jsonb
 from ..errors import BadRequestError, ForbiddenError, GoneError
 from ..identity.access import is_uuid, membership, project_access, role_in, task_access
 from ..identity.policy import assert_can
@@ -271,7 +269,7 @@ def create_proposal(
     row = ctx.one(
         "INSERT INTO assistant_proposals(conversation_id, user_id, workspace_id, kind, payload, "
         "base_versions, idempotency_key, expires_at) "
-        "VALUES (%s,%s,%s,%s,%s,%s, gen_random_uuid()::text, %s) RETURNING *",
+        "VALUES (%s,%s,%s,%s,%s,%s, UUID(), %s) RETURNING *",
         (
             conversation_id,
             ctx.user_id,
@@ -312,7 +310,7 @@ def cancel_proposal(ctx: Ctx, proposal_id: str) -> dict:
     if row["status"] == "pending":
         row = (
             ctx.one(
-                "UPDATE assistant_proposals SET status='cancelled', decided_at=now() WHERE id=%s RETURNING *",
+                "UPDATE assistant_proposals SET status='cancelled', decided_at=UTC_TIMESTAMP(6) WHERE id=%s RETURNING *",
                 (proposal_id,),
             )
             or row
@@ -440,7 +438,7 @@ def confirm_proposal(ctx: Ctx, proposal_id: str) -> dict:
         raise BadRequestError("Esta proposta foi cancelada e não pode ser confirmada.")
     if row["expires_at"] < datetime.now(UTC):
         ctx.run(
-            "UPDATE assistant_proposals SET status='expired', decided_at=now() WHERE id=%s",
+            "UPDATE assistant_proposals SET status='expired', decided_at=UTC_TIMESTAMP(6) WHERE id=%s",
             (proposal_id,),
         )
         raise GoneError("Esta proposta expirou. Peça ao assistente para refazê-la.")
@@ -478,7 +476,7 @@ def confirm_proposal(ctx: Ctx, proposal_id: str) -> dict:
 
     msg = _message(row["kind"], result)
     done = ctx.one(
-        "UPDATE assistant_proposals SET status='confirmed', result=%s, decided_at=now() WHERE id=%s RETURNING *",
+        "UPDATE assistant_proposals SET status='confirmed', result=%s, decided_at=UTC_TIMESTAMP(6) WHERE id=%s RETURNING *",
         (Jsonb(result), proposal_id),
     )
     assert done

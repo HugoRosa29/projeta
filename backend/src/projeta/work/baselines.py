@@ -23,12 +23,12 @@ NOTE_MAX = 280
 # Sem contar a inicial. Evita que o seletor do cronograma vire uma lista sem fim.
 MAX_BASELINES = 20
 
-_SUMMARY = """SELECT b.id::text AS id, b.number, b.name, b.note, b.created_at,
+_SUMMARY = """SELECT CAST(b.id AS CHAR) AS id, b.number, b.name, b.note, b.created_at,
        u.name AS created_by_name,
-       (SELECT count(*)::int FROM baseline_tasks bt WHERE bt.baseline_id = b.id) AS task_count,
-       (SELECT min(COALESCE(bt.start_date, bt.due_date))::text FROM baseline_tasks bt
+       (SELECT count(*) FROM baseline_tasks bt WHERE bt.baseline_id = b.id) AS task_count,
+       (SELECT CAST(min(COALESCE(bt.start_date, bt.due_date)) AS CHAR) FROM baseline_tasks bt
          WHERE bt.baseline_id = b.id) AS start,
-       (SELECT max(bt.due_date)::text FROM baseline_tasks bt WHERE bt.baseline_id = b.id) AS finish
+       (SELECT CAST(max(bt.due_date) AS CHAR) FROM baseline_tasks bt WHERE bt.baseline_id = b.id) AS finish
      FROM baselines b LEFT JOIN users u ON u.id = b.created_by"""
 
 
@@ -36,7 +36,7 @@ def create_initial(ctx: Ctx, project_id: str) -> None:
     """Chamada por quem cria o projeto (tela ou importação), na mesma transação."""
     ctx.run(
         "INSERT INTO baselines(project_id, number, name, created_by) VALUES (%s, 0, %s, %s) "
-        "ON CONFLICT (project_id, number) DO NOTHING",
+        "ON DUPLICATE KEY UPDATE baselines.project_id = baselines.project_id",
         (project_id, INITIAL_NAME, ctx.user_id),
     )
     capture_first_plan(ctx, project_id)
@@ -48,14 +48,15 @@ def capture_first_plan(ctx: Ctx, project_id: str, task_ids: list[str] | None = N
     Quem já está não é tocado: a inicial é o primeiro plano, não o último. Sem `task_ids`, olha
     o projeto inteiro (usado na criação e na importação).
     """
+    only_ids = "" if task_ids is None else "AND t.id IN %(ids)s"
     ctx.run(
-        """INSERT INTO baseline_tasks(baseline_id, task_id, title, phase, is_milestone,
+        f"""INSERT INTO baseline_tasks(baseline_id, task_id, title, phase, is_milestone,
              start_date, due_date)
            SELECT b.id, t.id, t.title, t.phase, t.is_milestone, t.start_date, t.due_date
            FROM tasks t JOIN baselines b ON b.project_id = t.project_id AND b.number = 0
            WHERE t.project_id = %(pid)s AND t.due_date IS NOT NULL
-             AND (%(ids)s::uuid[] IS NULL OR t.id = ANY(%(ids)s::uuid[]))
-           ON CONFLICT (baseline_id, task_id) DO NOTHING""",
+             {only_ids}
+           ON DUPLICATE KEY UPDATE baseline_tasks.baseline_id = baseline_tasks.baseline_id""",
         {"pid": project_id, "ids": task_ids},
     )
 
@@ -70,8 +71,8 @@ def get_baseline(ctx: Ctx, project_id: str, baseline_id: str) -> dict:
     project_access(ctx, project_id)
     b = _find(ctx, project_id, baseline_id)
     items = ctx.all(
-        "SELECT task_id::text AS task_id, title, phase, is_milestone, start_date::text, "
-        "due_date::text FROM baseline_tasks WHERE baseline_id = %s ORDER BY due_date, title",
+        "SELECT CAST(task_id AS CHAR) AS task_id, title, phase, is_milestone, CAST(start_date AS CHAR) AS start_date, "
+        "CAST(due_date AS CHAR) AS due_date FROM baseline_tasks WHERE baseline_id = %s ORDER BY due_date IS NULL, due_date, title",
         (baseline_id,),
     )
     return {**b, "tasks": items}
@@ -88,7 +89,7 @@ def create_baseline(ctx: Ctx, project_id: str, name: str = "", note: str = "") -
     if len(note) > NOTE_MAX:
         raise BadRequestError(f"A observação passa de {NOTE_MAX} caracteres. Encurte o texto.")
     stats = ctx.one(
-        "SELECT COALESCE(max(number), 0) AS last, count(*) FILTER (WHERE number > 0)::int AS n "
+        "SELECT COALESCE(max(number), 0) AS last, CAST(COUNT(CASE WHEN number > 0 THEN 1 END) AS SIGNED) AS n "
         "FROM baselines WHERE project_id = %s",
         (project_id,),
     )
@@ -99,7 +100,7 @@ def create_baseline(ctx: Ctx, project_id: str, name: str = "", note: str = "") -
             "Exclua uma antiga antes de salvar outra."
         )
     dated = ctx.one(
-        "SELECT count(*)::int AS n FROM tasks WHERE project_id = %s AND due_date IS NOT NULL",
+        "SELECT count(*) AS n FROM tasks WHERE project_id = %s AND due_date IS NOT NULL",
         (project_id,),
     )
     if not dated or not dated["n"]:
@@ -110,7 +111,7 @@ def create_baseline(ctx: Ctx, project_id: str, name: str = "", note: str = "") -
     number = stats["last"] + 1
     row = ctx.one(
         "INSERT INTO baselines(project_id, number, name, note, created_by) "
-        "VALUES (%s, %s, %s, %s, %s) RETURNING id::text AS id",
+        "VALUES (%s, %s, %s, %s, %s) RETURNING CAST(id AS CHAR) AS id",
         (project_id, number, name or f"Linha de base {number}", note, ctx.user_id),
     )
     assert row

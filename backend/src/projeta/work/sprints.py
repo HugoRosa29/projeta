@@ -12,9 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from psycopg.types.json import Jsonb
-
-from ..db import Ctx
+from ..db import Ctx, Jsonb
 from ..errors import BadRequestError, ConflictError, ForbiddenError
 from ..identity.access import ProjectAccess, is_uuid, project_access
 from .activity import log_activity
@@ -24,8 +22,8 @@ MAX_DAYS = 31  # o guia do Scrum limita a sprint a um mês
 MAX_NAME = 80
 MAX_GOAL = 500
 
-COLS = """s.id, s.project_id, s.number, s.name, s.goal, s.start_date::text AS start_date,
-  s.end_date::text AS end_date, s.status, s.capacity_minutes, s.summary, s.started_at,
+COLS = """s.id, s.project_id, s.number, s.name, s.goal, CAST(s.start_date AS CHAR) AS start_date,
+  CAST(s.end_date AS CHAR) AS end_date, s.status, s.capacity_minutes, s.summary, s.started_at,
   s.closed_at, s.version"""
 
 
@@ -72,8 +70,8 @@ def _check_range(ctx: Ctx, project_id: str, start: str, end: str, exclude: str |
             f"A sprint tem {days} dias. Use até {MAX_DAYS} dias: sprints curtas dão retorno mais cedo."
         )
     other = ctx.one(
-        "SELECT name, start_date::text AS s, end_date::text AS e FROM sprints "
-        "WHERE project_id=%s AND id IS DISTINCT FROM %s AND start_date <= %s AND end_date >= %s "
+        "SELECT name, CAST(start_date AS CHAR) AS s, CAST(end_date AS CHAR) AS e FROM sprints "
+        "WHERE project_id=%s AND NOT (id <=> %s) AND start_date <= %s AND end_date >= %s "
         "ORDER BY start_date LIMIT 1",
         (project_id, exclude, end, start),
     )
@@ -159,26 +157,26 @@ def move_tasks(ctx: Ctx, task_ids: list[str], sprint_id: str | None) -> None:
     ids = [
         str(r["id"])
         for r in ctx.all(
-            "SELECT id FROM tasks WHERE (id = ANY(%(ids)s::uuid[]) OR parent_id = ANY(%(ids)s::uuid[])) "
-            "AND sprint_id IS DISTINCT FROM %(s)s",
+            "SELECT id FROM tasks WHERE (id IN %(ids)s OR parent_id IN %(ids)s) "
+            "AND NOT (sprint_id <=> %(s)s)",
             {"ids": task_ids, "s": sprint_id},
         )
     ]
     if not ids:
         return
     ctx.run(
-        "UPDATE sprint_task_log SET removed_at = now() "
-        "WHERE task_id = ANY(%s::uuid[]) AND removed_at IS NULL",
+        "UPDATE sprint_task_log SET removed_at = UTC_TIMESTAMP(6) "
+        "WHERE task_id IN %s AND removed_at IS NULL",
         (ids,),
     )
     if sprint_id:
         ctx.run(
-            "INSERT INTO sprint_task_log(sprint_id, task_id) SELECT %s, unnest(%s::uuid[])",
+            "INSERT INTO sprint_task_log(sprint_id, task_id) SELECT %s, t.id FROM tasks t WHERE t.id IN %s",
             (sprint_id, ids),
         )
     ctx.run(
-        "UPDATE tasks SET sprint_id = %s, version = version + 1, updated_at = now() "
-        "WHERE id = ANY(%s::uuid[])",
+        "UPDATE tasks SET sprint_id = %s, version = version + 1, updated_at = UTC_TIMESTAMP(6) "
+        "WHERE id IN %s",
         (sprint_id, ids),
     )
 
@@ -225,20 +223,20 @@ def list_sprints(ctx: Ctx, project_id: str, today: str) -> dict:
     totals = {
         str(r["sprint_id"]): r
         for r in ctx.all(
-            """SELECT sprint_id, count(*)::int AS tasks,
-                 count(*) FILTER (WHERE status = 'done')::int AS done,
-                 COALESCE(sum(estimate_minutes), 0)::int AS minutes,
-                 COALESCE(sum(estimate_minutes) FILTER (WHERE status = 'done'), 0)::int AS done_minutes,
-                 count(*) FILTER (WHERE estimate_minutes IS NULL)::int AS unestimated
+            """SELECT sprint_id, count(*) AS tasks,
+                 CAST(COUNT(CASE WHEN status = 'done' THEN 1 END) AS SIGNED) AS done,
+                 CAST(COALESCE(sum(estimate_minutes), 0) AS SIGNED) AS minutes,
+                 CAST(COALESCE(SUM(CASE WHEN status = 'done' THEN estimate_minutes END), 0) AS SIGNED) AS done_minutes,
+                 CAST(COUNT(CASE WHEN estimate_minutes IS NULL THEN 1 END) AS SIGNED) AS unestimated
                FROM tasks WHERE project_id=%s AND sprint_id IS NOT NULL GROUP BY sprint_id""",
             (project_id,),
         )
     }
     load: dict[str, list[dict]] = {}
     for r in ctx.all(
-        """SELECT t.sprint_id, t.assignee_id, u.name, count(*)::int AS tasks,
-             COALESCE(sum(t.estimate_minutes) FILTER (WHERE t.status <> 'done'), 0)::int AS open_minutes,
-             COALESCE(sum(t.estimate_minutes), 0)::int AS minutes
+        """SELECT t.sprint_id, t.assignee_id, u.name, count(*) AS tasks,
+             CAST(COALESCE(SUM(CASE WHEN t.status <> 'done' THEN t.estimate_minutes END), 0) AS SIGNED) AS open_minutes,
+             CAST(COALESCE(sum(t.estimate_minutes), 0) AS SIGNED) AS minutes
            FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id
            WHERE t.project_id=%s AND t.sprint_id IS NOT NULL
            GROUP BY t.sprint_id, t.assignee_id, u.name ORDER BY minutes DESC, u.name""",
@@ -261,7 +259,7 @@ def list_sprints(ctx: Ctx, project_id: str, today: str) -> dict:
         stats = {k: t[k] for k in empty} if t else dict(empty)
         out.append({**s, **_calendar(s, today), "stats": stats, "load": load.get(sid, [])})
     backlog = ctx.one(
-        "SELECT count(*)::int AS n FROM tasks WHERE project_id=%s AND sprint_id IS NULL "
+        "SELECT count(*) AS n FROM tasks WHERE project_id=%s AND sprint_id IS NULL "
         "AND status <> 'done'",
         (project_id,),
     )
@@ -328,7 +326,7 @@ def update_sprint(
     if sets:
         cols = ", ".join(f"{c} = %({c})s" for c in sets)
         ctx.run(
-            f"UPDATE sprints SET {cols}, version = version + 1, updated_at = now() WHERE id = %(_id)s",
+            f"UPDATE sprints SET {cols}, version = version + 1, updated_at = UTC_TIMESTAMP(6) WHERE id = %(_id)s",
             {**sets, "_id": sprint_id},
         )
         if s["status"] == "active" and sets.get("goal", s["goal"]) != s["goal"]:
@@ -383,7 +381,7 @@ def start_sprint(ctx: Ctx, sprint_id: str, today: str) -> dict:
             "As datas desta sprint já passaram. Ajuste o início e o fim antes de iniciar."
         )
     ctx.run(
-        "UPDATE sprints SET status='active', started_at=now(), version=version+1, updated_at=now() "
+        "UPDATE sprints SET status='active', started_at=UTC_TIMESTAMP(6), version=version+1, updated_at=UTC_TIMESTAMP(6) "
         "WHERE id=%s",
         (sprint_id,),
     )
@@ -474,14 +472,12 @@ def close_sprint(ctx: Ctx, sprint_id: str, carry_to: str, today: str) -> dict:
             (sprint_id,),
         )
     ]
-    titles = ctx.all(
-        "SELECT id, title FROM tasks WHERE id = ANY(%s::uuid[]) ORDER BY position", (open_ids,)
-    )
+    titles = ctx.all("SELECT id, title FROM tasks WHERE id IN %s ORDER BY position", (open_ids,))
     # Encerrou antes do fim: o fim passa a ser hoje, para a próxima sprint poder começar já.
     end = max(_d(s["start_date"]), min(_d(s["end_date"]), _d(today))).isoformat()
     ctx.run(
-        "UPDATE sprints SET status='closed', closed_at=now(), end_date=%s, version=version+1, "
-        "updated_at=now() WHERE id=%s",
+        "UPDATE sprints SET status='closed', closed_at=UTC_TIMESTAMP(6), end_date=%s, version=version+1, "
+        "updated_at=UTC_TIMESTAMP(6) WHERE id=%s",
         (end, sprint_id),
     )
     target: dict | None = None

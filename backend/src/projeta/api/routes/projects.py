@@ -257,7 +257,7 @@ def set_project_folder(
     project_id: str, body: ProjectFolderIn, user: dict = Depends(current_user)
 ) -> dict:
     with uow(user["id"]) as ctx:
-        return folders.set_project_folder(ctx, project_id, body.folder_id)
+        return folders.set_project_folder(ctx, project_id, body.folder_id, body.workspace_id)
 
 
 @router.get("/projects/{project_id}/phases")

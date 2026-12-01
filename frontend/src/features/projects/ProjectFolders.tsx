@@ -30,7 +30,8 @@ interface Explorer {
   askDelete: (f: Folder) => void;
   newFolder: (at: Place) => void;
   menu: (e: MouseEvent, items: MenuItem[]) => void;
-  /** Props de arrastar de um projeto: vazio para quem não organiza e para projeto recebido. */
+  /** Props de arrastar de um projeto: vazio para quem não organiza. Recebido também se organiza:
+   *  a pasta é deste espaço, não muda nada no projeto de quem compartilhou. */
   dragProps: (p: Project) => object;
   projectMenu: (e: MouseEvent, p: Project) => void;
 }
@@ -77,7 +78,7 @@ export function ExplorerProvider({ workspaceId, folders, projects, canManage, cu
 
   const move = (projectId: string, folderId: string | null) => {
     const p = projects.find((x) => x.id === projectId);
-    if (!p || p.shared_from || (p.folder_id ?? null) === folderId) return;
+    if (!p || (p.folder_id ?? null) === folderId) return;
     qc.setQueriesData<{ projects: Project[] }>({ queryKey: ["projects", workspaceId] }, (old) =>
       old && { ...old, projects: old.projects.map((r) => (r.id === projectId ? { ...r, folder_id: folderId } : r)) },
     );
@@ -119,7 +120,7 @@ export function ExplorerProvider({ workspaceId, folders, projects, canManage, cu
     });
 
   const dragProps = (p: Project) =>
-    canManage && !p.shared_from
+    canManage
       ? {
           draggable: true,
           onDragStart: (e: DragEvent) => {
@@ -136,7 +137,7 @@ export function ExplorerProvider({ workspaceId, folders, projects, canManage, cu
       { label: "Abrir", icon: <FolderOpen size={15} />, onSelect: () => nav(`/projetos/${p.id}`) },
       { label: "Abrir em nova aba", icon: <ExternalLink size={15} />, onSelect: () => window.open(`/projetos/${p.id}`, "_blank", "noopener") },
     ];
-    if (canManage && !p.shared_from && folders.length) {
+    if (canManage && folders.length) {
       items.push("sep", { heading: "Mover para" });
       for (const f of folders) {
         items.push({ label: f.name, icon: <FolderInput size={15} />, disabled: p.folder_id === f.id, onSelect: () => move(p.id, f.id) });

@@ -5,10 +5,10 @@ Produção usa `docker-compose.prod.yml`. O `docker-compose.yml` continua sendo 
 Diferenças do arquivo de produção:
 
 - Nenhuma porta é publicada no host. O banco e a API só são acessíveis pela rede interna do Compose; o Dokploy encaminha o domínio para o serviço `web` na porta interna 80.
-- O PostgreSQL não tem `container_name` fixo, para não conflitar com outras instalações no mesmo servidor.
-- `POSTGRES_PASSWORD` é obrigatória: sem ela, o Compose recusa subir. A mesma variável compõe a `DATABASE_URL` da API.
+- Não há serviço de banco: a API usa o MySQL da Terracap, administrado pelo time de banco (backup e monitoramento são deles). A `DATABASE_URL` é obrigatória: sem ela, o Compose recusa subir.
+- A API não tem `container_name` fixo, para não conflitar com outras instalações no mesmo servidor.
 
-Os serviços `db`, `api` e `web`, o volume `projeta-pgdata`, os healthchecks e a ordem de partida (`db` saudável → `api` saudável → `web`) são os mesmos do desenvolvimento. O Nginx do `web` serve a interface e faz proxy de `/api/` e `/health` para `api:8000` (ver `frontend/nginx.conf`). As migrações são aplicadas quando a API inicia.
+Os serviços `api` e `web`, os healthchecks e a ordem de partida (`api` saudável → `web`) são os mesmos do desenvolvimento. O Nginx do `web` serve a interface e faz proxy de `/api/` e `/health` para `api:8000` (ver `frontend/nginx.conf`). As migrações são aplicadas quando a API inicia.
 
 ## Passo a passo
 
@@ -18,17 +18,13 @@ No serviço Compose do projeto (ex.: `projeta-compose`), com a branch `main`:
 2. **Environment:** defina as variáveis abaixo. Não grave valores reais no repositório.
 
    ```dotenv
-   POSTGRES_PASSWORD=<senha longa, aleatória e alfanumérica>
+   DATABASE_URL=mysql://<usuario>:<senha>@<host>:3306/<banco>
    COOKIE_SECURE=true
    ```
 
-   A senha entra na URL de conexão (`postgresql://projeta:<senha>@db:5432/projeta`) sem escape. Use só letras e números, com pelo menos 32 caracteres; símbolos como `@`, `:`, `/`, `#` ou `%` quebram a URL. Para gerar uma:
+   Usuário, senha, host e banco vêm do time de banco. Se a senha tiver símbolos como `@`, `:`, `/`, `#` ou `%`, codifique-os na URL (`@` vira `%40`, por exemplo). O banco precisa ser criado em `utf8mb4` com colação `utf8mb4_0900_as_ci`, e o usuário precisa de `CREATE`, `ALTER`, `DROP`, `INDEX`, `REFERENCES`, `SELECT`, `INSERT`, `UPDATE` e `DELETE` nele, porque a API aplica as migrações na partida. Não é preciso `SUPER`, `TRIGGER` nem permissão de criar rotinas: o PROJETA não usa gatilhos nem funções armazenadas.
 
-   ```bash
-   openssl rand -hex 32
-   ```
-
-   A senha só é aplicada ao banco na primeira inicialização do volume. Para trocá-la depois, altere-a também dentro do PostgreSQL (`ALTER USER projeta PASSWORD '...'`) antes de mudar o Environment.
+   O PROJETA grava e lê todos os instantes em UTC; a API fixa o fuso da própria conexão, então o fuso do servidor não importa.
 
    `COOKIE_SECURE=true` é obrigatório quando o domínio usa HTTPS: o cookie de sessão passa a ser enviado só por conexão segura. Deixe `false` apenas em acesso por HTTP simples.
 
@@ -45,6 +41,10 @@ Mesmos nomes e padrões do desenvolvimento (ver `.env.example`):
 | `GIA_ENDPOINT` | `/auth/autenticar` | Rota de autenticação do GIA |
 | `GIA_SYSTEM_ID` | `653` | Código do sistema no GIA |
 | `GIA_VERIFY_SSL` | `true` | Verificação de certificado do GIA |
+| `FILEHUB_URL` | vazio | Endereço do FileHub (`https://filehubkit.terracap.df.gov.br` em produção). Vazio desliga os arquivos dos projetos |
+| `FILEHUB_APP_KEY` | vazio | Chave da funcionalidade no FileHub (segredo; define pasta, tipos aceitos e tamanho máximo) |
+| `FILEHUB_VERIFY_SSL` | `true` | Verificação de certificado do FileHub |
+| `FILEHUB_MAX_MB` | `20` | Teto por arquivo no PROJETA; deixe menor ou igual ao limite da chave no FileHub |
 | `ASSISTANT_PROVIDER` | `mock` | `openai` para o assistente real |
 | `OPENAI_API_KEY` | vazio | Chave do provedor, quando `ASSISTANT_PROVIDER=openai` |
 | `OPENAI_MODEL` | `gpt-5.5` | Modelo do provedor |
@@ -56,14 +56,14 @@ O `docker-compose.override.yml` local (que fixa `gia-api` a um IP) não é versi
 ## Validação local do arquivo
 
 ```bash
-POSTGRES_PASSWORD=apenasvalidacao docker compose -f docker-compose.prod.yml config -q
+DATABASE_URL=mysql://u:p@h:3306/b docker compose -f docker-compose.prod.yml config -q
 ```
 
-Use uma senha fictícia só para essa checagem. Sem `POSTGRES_PASSWORD`, o comando falha com a mensagem pedindo a variável.
+Use uma URL fictícia só para essa checagem. Sem `DATABASE_URL`, o comando falha com a mensagem pedindo a variável.
 
 ## Ainda não validado
 
-Este guia descreve a configuração; o deploy em si, backups e restauração do volume `projeta-pgdata` e a operação de produção ainda precisam ser validados.
+Este guia descreve a configuração; o deploy em si e a operação de produção ainda precisam ser validados. Backup e restauração do banco são do time de banco. As migrações foram testadas só contra o MySQL 8.4 em Docker, não contra a instância da Terracap.
 
 ## Levar um espaço de uma instalação para outra
 

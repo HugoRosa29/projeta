@@ -146,6 +146,8 @@ class PhaseOrderIn(BaseModel):
 class ProjectFolderIn(BaseModel):
     # Nulo tira o projeto da pasta.
     folder_id: str | None = None
+    # De quem é a organização: o espaço que está organizando (omitido = o dono do projeto).
+    workspace_id: str | None = None
 
 
 class MemberIn(BaseModel):

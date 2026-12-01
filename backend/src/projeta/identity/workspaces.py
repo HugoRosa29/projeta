@@ -17,6 +17,7 @@ from .policy import (
     granted_list,
     member,
 )
+from .units import name_key, unit_for_allotment
 
 
 def _check_tz(tz: str) -> None:
@@ -104,7 +105,7 @@ def set_permissions(ctx: Ctx, workspace_id: str, permissions: dict[str, list[str
             raise BadRequestError("Permissão desconhecida. Atualize a página e tente de novo.")
         clean[r] = [p for p in PERMISSIONS if p in given]
     ctx.run(
-        "UPDATE workspaces SET permissions=%s::jsonb WHERE id=%s",
+        "UPDATE workspaces SET permissions=%s WHERE id=%s",
         (json.dumps(clean), workspace_id),
     )
     return get_permissions(ctx, workspace_id)
@@ -123,7 +124,7 @@ def list_members(ctx: Ctx, workspace_id: str) -> list[dict]:
 
 def _admin_count(ctx: Ctx, workspace_id: str) -> int:
     row = ctx.one(
-        "SELECT count(*)::int AS n FROM workspace_members WHERE workspace_id=%s AND role='admin'",
+        "SELECT count(*) AS n FROM workspace_members WHERE workspace_id=%s AND role='admin'",
         (workspace_id,),
     )
     return row["n"] if row else 0
@@ -214,7 +215,7 @@ def list_invitations(ctx: Ctx, workspace_id: str) -> list[dict]:
     assert_can(me, "workspace.invite")
     return ctx.all(
         "SELECT id, email, role, expires_at FROM invitations WHERE workspace_id=%s "
-        "AND accepted_at IS NULL AND expires_at > now() AND (%s OR invited_by=%s) "
+        "AND accepted_at IS NULL AND expires_at > UTC_TIMESTAMP(6) AND (%s OR invited_by=%s) "
         "ORDER BY created_at DESC",
         (workspace_id, me.role == "admin", ctx.user_id),
     )
@@ -239,10 +240,10 @@ def accept_invitation(ctx: Ctx, user: dict, token: str) -> dict:
         raise ForbiddenError("Este convite foi enviado para outro e-mail")
     ctx.run(
         "INSERT INTO workspace_members(workspace_id,user_id,role) VALUES (%s,%s,%s) "
-        "ON CONFLICT (workspace_id,user_id) DO NOTHING",
+        "ON DUPLICATE KEY UPDATE workspace_id = workspace_id",
         (inv["workspace_id"], ctx.user_id, inv["role"]),
     )
-    ctx.run("UPDATE invitations SET accepted_at=now() WHERE id=%s", (inv["id"],))
+    ctx.run("UPDATE invitations SET accepted_at=UTC_TIMESTAMP(6) WHERE id=%s", (inv["id"],))
     return {"workspace_id": inv["workspace_id"]}
 
 
@@ -270,17 +271,18 @@ def my_profile(ctx: Ctx) -> dict:
     """
     user = ctx.one(
         "SELECT u.id, u.name, u.email, u.matricula, u.allotment, u.timezone, u.created_at, "
-        "u.matricula IS NOT NULL AS via_gia, ou.sigla AS unit, ou.label AS unit_label, "
+        "u.matricula IS NOT NULL AS via_gia, "
         "(SELECT f.updated_at FROM user_photos f WHERE f.user_id = u.id) AS photo_version "
-        "FROM users u LEFT JOIN org_units ou ON ou.sigla = projeta_unit_for_allotment(u.allotment) "
-        "WHERE u.id = %s",
+        "FROM users u WHERE u.id = %s",
         (ctx.user_id,),
     )
     assert user
+    sigla = unit_for_allotment(ctx, user["allotment"] or "")
+    label = ctx.one("SELECT label FROM org_units WHERE sigla = %s", (sigla,)) if sigla else None
     origin = "gia" if user.pop("via_gia") else "local"
     heads_of = ctx.all(
         "SELECT ou.sigla, ou.label FROM org_unit_heads h JOIN org_units ou ON ou.sigla = h.sigla "
-        "WHERE %s::text IS NOT NULL AND projeta_name_key(h.name) = projeta_name_key(%s) "
+        f"WHERE %s IS NOT NULL AND {name_key('h.name')} = {name_key('%s')} "
         "ORDER BY ou.sigla",
         (user["matricula"], user["name"]),
     )
@@ -290,7 +292,7 @@ def my_profile(ctx: Ctx) -> dict:
         "ORDER BY (w.kind = 'personal') DESC, w.org_unit IS NULL, w.name",
         (ctx.user_id,),
     )
-    unit = {"sigla": user.pop("unit"), "label": user.pop("unit_label")}
+    unit = {"sigla": sigla, "label": label["label"] if label else None}
     return {
         **user,
         "origin": origin,

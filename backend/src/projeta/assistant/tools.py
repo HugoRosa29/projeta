@@ -25,7 +25,14 @@ from pydantic import BaseModel, Field, ValidationError
 from ..db import Ctx
 from ..errors import AppError, ForbiddenError
 from ..identity import workspaces
-from ..identity.access import VISIBLE_PROJECT, is_uuid, project_access, role_in, task_access
+from ..identity.access import (
+    IN_WORKSPACE_OR_RECEIVED,
+    VISIBLE_PROJECT,
+    is_uuid,
+    project_access,
+    role_in,
+    task_access,
+)
 from ..settings import get_settings
 from ..work import (
     baselines,
@@ -125,16 +132,21 @@ def _task_item(s: Session, t: dict) -> dict:
 # ------------------------------------------------------------------ resolução de nomes
 
 
-def _find_project(s: Session, name: str) -> str:
-    """Nome (ou parte) -> id, só entre projetos que a pessoa vê. Ambiguidade volta para o modelo."""
+def _find_project(s: Session, name: str, received: bool = False) -> str:
+    """Nome (ou parte) -> id, só entre projetos que a pessoa vê. Ambiguidade volta para o modelo.
+
+    `received` inclui os recebidos pelo espaço no organograma (só para as ações de
+    `actions.RECEIVED_OK`; nas demais, o escopo recusaria o projeto de qualquer forma).
+    """
     q = name.strip()
     if not q:
         raise AppError("Informe o nome do projeto.")
     rows = s.ctx.all(
         f"""SELECT p.id, p.name, p.status, p.created_at,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id)::int AS n_tasks
+          CAST((SELECT count(*) FROM tasks t WHERE t.project_id = p.id) AS SIGNED) AS n_tasks
         FROM projects p
-        WHERE p.workspace_id = %(ws)s AND {VISIBLE_PROJECT} AND p.name ILIKE %(q)s
+        WHERE {IN_WORKSPACE_OR_RECEIVED if received else "p.workspace_id = %(ws)s"}
+          AND {VISIBLE_PROJECT} AND p.name LIKE %(q)s
         ORDER BY p.status, p.name, p.created_at LIMIT 10""",
         {"ws": s.workspace_id, "uid": s.ctx.user_id, "q": _like(q)},
     )
@@ -200,7 +212,7 @@ def _people(s: Session, who: str) -> list[dict]:
     """Membros do espaço cujo nome ou e-mail contém o texto."""
     return s.ctx.all(
         "SELECT u.id, u.name FROM workspace_members wm JOIN users u ON u.id = wm.user_id "
-        "WHERE wm.workspace_id = %s AND (u.name ILIKE %s OR u.email ILIKE %s) ORDER BY u.name LIMIT 10",
+        "WHERE wm.workspace_id = %s AND (u.name LIKE %s OR u.email LIKE %s) ORDER BY u.name LIMIT 10",
         (s.workspace_id, _like(who), _like(who)),
     )
 
@@ -657,14 +669,14 @@ def tool_workload(s: Session, a: OptionalProjectArg) -> dict:
     only_project = "AND t.project_id = %(pid)s" if pid else ""
     rows = s.ctx.all(
         f"""SELECT au.name,
-          count(*)::int AS abertas,
-          count(*) FILTER (WHERE t.status = 'doing')::int AS em_andamento,
-          count(*) FILTER (WHERE t.status = 'blocked')::int AS bloqueadas,
-          count(*) FILTER (WHERE t.due_date < %(today)s::date)::int AS atrasadas,
-          count(*) FILTER (WHERE t.due_date BETWEEN %(today)s::date AND %(today)s::date + 7)::int
+          count(*) AS abertas,
+          CAST(COUNT(CASE WHEN t.status = 'doing' THEN 1 END) AS SIGNED) AS em_andamento,
+          CAST(COUNT(CASE WHEN t.status = 'blocked' THEN 1 END) AS SIGNED) AS bloqueadas,
+          CAST(COUNT(CASE WHEN t.due_date < %(today)s THEN 1 END) AS SIGNED) AS atrasadas,
+          CAST(COUNT(CASE WHEN t.due_date BETWEEN %(today)s AND DATE_ADD(%(today)s, INTERVAL 7 DAY) THEN 1 END) AS SIGNED)
             AS vencem_7_dias,
-          count(DISTINCT t.project_id)::int AS projetos,
-          round(COALESCE(sum(t.estimate_minutes), 0) / 60.0, 1)::float AS estimativa_h
+          count(DISTINCT t.project_id) AS projetos,
+          CAST(round(COALESCE(sum(t.estimate_minutes), 0) / 60.0, 1) AS DOUBLE) AS estimativa_h
         FROM tasks t JOIN projects p ON p.id = t.project_id
         LEFT JOIN users au ON au.id = t.assignee_id
         WHERE t.workspace_id = %(ws)s AND t.status <> 'done' AND p.status = 'active'
@@ -717,7 +729,7 @@ def tool_stalled_projects(s: Session, a: StalledArgs) -> dict:
         f"""SELECT p.id, p.name, COALESCE(max(a.created_at), p.created_at) AS last_activity
         FROM projects p LEFT JOIN activity a ON a.project_id = p.id
         WHERE p.workspace_id = %(ws)s AND p.status = 'active' AND {VISIBLE_PROJECT}
-        GROUP BY p.id HAVING COALESCE(max(a.created_at), p.created_at) < %(cut)s
+        GROUP BY p.id, p.name, p.created_at HAVING COALESCE(max(a.created_at), p.created_at) < %(cut)s
         ORDER BY 3 LIMIT {MAX_ITEMS}""",
         {"ws": s.workspace_id, "uid": s.ctx.user_id, "cut": cutoff},
     )
@@ -743,7 +755,7 @@ def tool_blockers(s: Session, a: ProjectArg) -> dict:
     pid = _pid(s, a.project_id, a.project_name)
     project_access(s.ctx, pid)
     blocked = s.ctx.all(
-        f"{tasks.TASK_SELECT} WHERE t.project_id=%s AND t.status='blocked' ORDER BY t.due_date NULLS LAST LIMIT {MAX_ITEMS}",
+        f"{tasks.TASK_SELECT} WHERE t.project_id=%s AND t.status='blocked' ORDER BY t.due_date IS NULL, t.due_date LIMIT {MAX_ITEMS}",
         (pid,),
     )
     waiting = s.ctx.all(
@@ -754,7 +766,7 @@ def tool_blockers(s: Session, a: ProjectArg) -> dict:
     )
     deps = s.ctx.all(
         "SELECT d.task_id, b.id AS bid, b.title, b.status FROM task_dependencies d JOIN tasks b ON b.id = d.depends_on_id "
-        "WHERE d.task_id = ANY(%s::uuid[]) AND b.status <> 'done'",
+        "WHERE d.task_id IN %s AND b.status <> 'done'",
         ([t["id"] for t in blocked + waiting],),
     )
     by_task: dict[str, list[dict]] = {}
@@ -781,7 +793,7 @@ def tool_project_summary(s: Session, a: ProjectArg) -> dict:
     p = detail["project"]
     today = today_in(s.timezone)
     rows = s.ctx.all(
-        f"{tasks.TASK_SELECT} WHERE t.project_id=%s ORDER BY t.due_date NULLS LAST", (pid,)
+        f"{tasks.TASK_SELECT} WHERE t.project_id=%s ORDER BY t.due_date IS NULL, t.due_date", (pid,)
     )
     open_rows = [r for r in rows if r["status"] != "done"]
     overdue = [r for r in open_rows if r["due_date"] and r["due_date"] < today]
@@ -1108,7 +1120,7 @@ def _find_kr(s: Session, q: str) -> str:
     if is_uuid(q):
         return q
     rows = s.ctx.all(
-        "SELECT k.id::text AS id, k.title AS label FROM key_results k "
+        "SELECT CAST(k.id AS CHAR) AS id, k.title AS label FROM key_results k "
         "JOIN objectives o ON o.id = k.objective_id WHERE o.workspace_id = %s",
         (s.workspace_id,),
     )
@@ -1120,7 +1132,7 @@ def _lookup(s: Session, key: str, q: str, project_id: str | None) -> str:
     if key == "sprint_id":
         pid = _in_project(s, project_id, "a sprint")
         rows = s.ctx.all(
-            "SELECT id::text AS id, name AS label, number::text AS n FROM sprints WHERE project_id=%s",
+            "SELECT CAST(id AS CHAR) AS id, name AS label, CAST(number AS CHAR) AS n FROM sprints WHERE project_id=%s",
             (pid,),
         )
         by_n = [r for r in rows if r["n"] == q.strip().lstrip("#")]
@@ -1128,7 +1140,7 @@ def _lookup(s: Session, key: str, q: str, project_id: str | None) -> str:
     if key == "risk_id":
         pid = _in_project(s, project_id, "o risco")
         rows = s.ctx.all(
-            "SELECT id::text AS id, title AS label, number::text AS n FROM project_risks WHERE project_id=%s",
+            "SELECT CAST(id AS CHAR) AS id, title AS label, CAST(number AS CHAR) AS n FROM project_risks WHERE project_id=%s",
             (pid,),
         )
         code = q.strip().upper().lstrip("R")
@@ -1137,21 +1149,22 @@ def _lookup(s: Session, key: str, q: str, project_id: str | None) -> str:
     if key == "phase_id":
         pid = _in_project(s, project_id, "a fase")
         rows = s.ctx.all(
-            "SELECT id::text AS id, name AS label FROM project_phases WHERE project_id=%s", (pid,)
+            "SELECT CAST(id AS CHAR) AS id, name AS label FROM project_phases WHERE project_id=%s",
+            (pid,),
         )
         return _pick(rows, q, "fase")
     if key == "baseline_id":
         pid = _in_project(s, project_id, "a linha de base")
         rows = s.ctx.all(
-            "SELECT id::text AS id, COALESCE(NULLIF(name, ''), 'Linha de base ' || number) AS label, "
-            "number::text AS n FROM baselines WHERE project_id=%s",
+            "SELECT CAST(id AS CHAR) AS id, COALESCE(NULLIF(name, ''), 'Linha de base ' || number) AS label, "
+            "CAST(number AS CHAR) AS n FROM baselines WHERE project_id=%s",
             (pid,),
         )
         by_n = [r for r in rows if r["n"] == q.strip().lstrip("#")]
         return by_n[0]["id"] if len(by_n) == 1 else _pick(rows, q, "linha de base")
     if key == "objective_id":
         rows = s.ctx.all(
-            "SELECT id::text AS id, title AS label FROM objectives WHERE workspace_id=%s",
+            "SELECT CAST(id AS CHAR) AS id, title AS label FROM objectives WHERE workspace_id=%s",
             (s.workspace_id,),
         )
         return _pick(rows, q, "objetivo")
@@ -1182,7 +1195,12 @@ _REF_KEY = {v: k for k, v in actions.REF_OF.items()}  # "project" -> "project_id
 
 
 def _resolve_refs(
-    s: Session, fields: dict, raw: dict, default_project: bool, created: dict | None = None
+    s: Session,
+    fields: dict,
+    raw: dict,
+    default_project: bool,
+    created: dict | None = None,
+    received: bool = False,
 ) -> dict:
     """Nomes -> ids. `created` = (campo, nome) -> "@passo:N" do que passos anteriores criam."""
     created = created or {}
@@ -1202,7 +1220,7 @@ def _resolve_refs(
         p["project_id"] = s.project_id
     pv = p.get("project_id")
     if isinstance(pv, str) and not is_uuid(pv) and not actions.STEP_REF.match(pv):
-        p["project_id"] = planned("project_id", pv, lambda: _find_project(s, pv))
+        p["project_id"] = planned("project_id", pv, lambda: _find_project(s, pv, received))
     for k in _TASK_KEYS:
         v = p.get(k)
         if isinstance(v, str) and not is_uuid(v) and not actions.STEP_REF.match(v):
@@ -1462,7 +1480,14 @@ def tool_propose_actions(s: Session, a: ProposeActionsArgs) -> dict:
     for i, st in enumerate(a.steps, 1):
         fields = actions.BY_NAME[st.action].params.model_fields
         try:
-            p = _resolve_refs(s, fields, st.params, actions.needs_project(st.action), created)
+            p = _resolve_refs(
+                s,
+                fields,
+                st.params,
+                actions.needs_project(st.action),
+                created,
+                st.action in actions.RECEIVED_OK,
+            )
             _stamp(s, st.action, p, seen)
         except AppError as e:
             raise AppError(f"Passo {i} ({st.action}): {e.message}") from e

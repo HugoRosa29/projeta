@@ -30,7 +30,9 @@ def main() -> None:
     db.migrate()
     with db.transaction() as conn:
         if "--reset" in sys.argv:
-            conn.execute("TRUNCATE users, workspaces, assistant_usage RESTART IDENTITY CASCADE")
+            # Raízes de tudo; o resto sai por ON DELETE CASCADE. O organograma é referência.
+            conn.execute("DELETE FROM workspaces")
+            conn.execute("DELETE FROM users")
         if conn.execute("SELECT 1 FROM users WHERE email='ana@demo.projeta.test'").fetchone():
             print("Dados de demonstração já existem (use --reset para recriar).")
             return
@@ -118,7 +120,7 @@ def main() -> None:
         T(None, "Enviar nota fiscal do mês", due_date=d(-2))
         _ = a
         ctx.run(
-            "UPDATE activity SET created_at = now() - interval '25 days' WHERE project_id = %s",
+            "UPDATE activity SET created_at = UTC_TIMESTAMP(6) - INTERVAL 25 DAY WHERE project_id = %s",
             (old,),
         )
 

@@ -68,7 +68,7 @@ def test_stream_em_espaco_alheio_e_negado_antes_de_abrir(monkeypatch):
     assert r.status_code == 403  # erro HTTP normal, nada de stream
     with uow("00000000-0000-0000-0000-000000000000") as ctx:
         n = ctx.one(
-            "SELECT count(*)::int AS n FROM assistant_conversations WHERE workspace_id=%s",
+            "SELECT count(*) AS n FROM assistant_conversations WHERE workspace_id=%s",
             (alheio,),
         )["n"]
     assert n == 0
