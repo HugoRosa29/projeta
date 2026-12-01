@@ -1,6 +1,6 @@
 # Sobe tudo: `docker compose up --build` (ou `make up`) e abra http://localhost:5173.
 # Configuração opcional num arquivo .env na raiz (ignorado pelo git): veja .env.example.
-# Produção: veja docs/guides/deploy.md.
+# Produção: esteira DevOps da Terracap (Dockerfile na raiz); veja docs/guides/deploy.md.
 services:
   # MySQL só para desenvolvimento e testes: em produção a API usa o MySQL da Terracap.
   # A colação precisa ser utf8mb4_0900_as_ci (sem caixa, com acento); o fuso do servidor, UTC.

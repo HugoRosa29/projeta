@@ -1,0 +1,21 @@
+# Contexto do build da esteira (raiz). Os .env.<ambiente> gravados pelo pipeline ENTRAM no
+# contexto; o .env local de desenvolvimento não.
+.git
+.gitignore
+node_modules
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+*.tsbuildinfo
+dist
+.dist
+var
+_backup
+docs
+backend/tests
+.env
+.env.local
+backend/.env
+docker-compose*.yml

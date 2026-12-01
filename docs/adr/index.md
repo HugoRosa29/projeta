@@ -18,3 +18,4 @@ Decisões são de pessoas: agentes rascunham, pessoas aceitam.
 | [0012](0012-assistente-com-alcance-total.md) | Assistente com alcance total por plano de ações | Proposto |
 | [0013](0013-arquivos-do-projeto-no-filehub.md) | Arquivos do projeto no FileHub | Proposto |
 | [0014](0014-banco-mysql-da-terracap.md) | Banco de dados: MySQL 8.4 da Terracap | Proposto |
+| [0015](0015-implantacao-na-esteira-devops.md) | Implantação na esteira DevOps da Terracap | Proposto |
