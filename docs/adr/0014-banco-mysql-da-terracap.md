@@ -10,7 +10,7 @@ O PROJETA nasceu em PostgreSQL 17, com SQL escrito à mão (sem ORM). Nenhuma ex
 ## Decisão proposta
 
 1. **O banco é um MySQL 8.4 administrado pelo time de banco.** O Compose de produção não tem serviço de banco; a API recebe `DATABASE_URL=mysql://...`. O Compose de desenvolvimento sobe `mysql:8.4` na porta 53306.
-2. **Esquema novo, a partir do final do antigo.** `backend/migrations_mysql/001_baseline.sql` reproduz o esquema que as migrações 001–033 do PostgreSQL produziam; `002_org_units_seed.sql` traz o organograma. As migrações antigas ficam em `backend/migrations/` como histórico e **não são mais aplicadas**. Daqui em diante, mudança de esquema é um arquivo novo em `backend/migrations_mysql/`.
+2. **Esquema novo, a partir do final do antigo.** `backend/migrations/001_baseline.sql` reproduz o esquema que as migrações 001–033 do PostgreSQL produziam; `002_org_units_seed.sql` traz o organograma. As migrações do PostgreSQL foram apagadas do repositório (continuam no histórico do git). Daqui em diante, mudança de esquema é um arquivo novo em `backend/migrations/`.
 3. **Só `db.py` fala com o driver** (PyMySQL). Ele concentra as convenções abaixo, para os serviços não repetirem.
 4. **Convenções do esquema:**
    - ids são `CHAR(36)` com `DEFAULT (UUID())`; para o código continuam sendo texto;

@@ -38,10 +38,10 @@ logger = logging.getLogger(__name__)
 # Erro-base do driver, para quem precisa capturar falha de banco sem importar o driver.
 DatabaseError = pymysql.MySQLError
 
-# Do código-fonte (make migrate, testes) as migrações estão em backend/migrations_mysql. Instalado
+# Do código-fonte (make migrate, testes) as migrações estão em backend/migrations. Instalado
 # como pacote (imagem da API), o módulo vive em site-packages e a imagem informa o caminho.
 MIGRATIONS_DIR = Path(
-    os.environ.get("MIGRATIONS_DIR") or Path(__file__).resolve().parents[2] / "migrations_mysql"
+    os.environ.get("MIGRATIONS_DIR") or Path(__file__).resolve().parents[2] / "migrations"
 )
 
 # TINYINT(1) não diz se é booleano para o driver; a lista vem do esquema e tem teste de conferência.
@@ -351,7 +351,7 @@ def migration_files() -> list[Path]:
     if not files:
         raise RuntimeError(
             f"Nenhuma migração SQL encontrada em {MIGRATIONS_DIR}. "
-            "Confira se backend/migrations_mysql foi copiado para a imagem "
+            "Confira se backend/migrations foi copiado para a imagem "
             "ou defina MIGRATIONS_DIR com o diretório dos arquivos .sql."
         )
     return files
