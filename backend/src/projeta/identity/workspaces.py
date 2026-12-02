@@ -1,6 +1,7 @@
 """Espaços, equipe, convites, matriz de permissões e preferências."""
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -17,6 +18,8 @@ from .policy import (
     granted_list,
     member,
 )
+
+_MATRICULA = re.compile(r"^[A-Z0-9._-]{1,40}$")
 
 
 def _check_tz(tz: str) -> None:
@@ -186,22 +189,33 @@ def _assert_may_invite_as(me, role: str) -> None:
         raise ForbiddenError("Você só pode convidar com um perfil igual ou abaixo do seu.")
 
 
-def create_invitation(ctx: Ctx, workspace_id: str, email: str, role: str) -> dict:
+def create_invitation(
+    ctx: Ctx, workspace_id: str, email: str | None, role: str, matricula: str | None = None
+) -> dict:
     me = membership(ctx, workspace_id)
     assert_can(me, "workspace.invite")
     ws = ctx.one("SELECT kind FROM workspaces WHERE id=%s", (workspace_id,))
     if ws and ws["kind"] == "personal":
         raise BadRequestError("Espaços pessoais não recebem convites. Crie um espaço de equipe.")
-    email = email.strip().lower()
-    if "@" not in email or "." not in email.split("@")[-1]:
-        raise BadRequestError("E-mail inválido")
+    if (email or "").strip() and (matricula or "").strip():
+        raise BadRequestError("Informe o e-mail ou a matrícula, não os dois.")
+    if (matricula or "").strip():
+        matricula = matricula.strip().upper()
+        if not _MATRICULA.match(matricula):
+            raise BadRequestError("Matrícula inválida. Use só letras, números, ponto, hífen ou _.")
+        email = None
+    else:
+        matricula = None
+        email = (email or "").strip().lower()
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise BadRequestError("E-mail inválido")
     _assert_may_invite_as(me, role)
     token = new_token()
     expires = datetime.now(UTC) + timedelta(days=7)
     row = ctx.one(
-        "INSERT INTO invitations(workspace_id, email, role, token_hash, invited_by, expires_at) "
-        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",
-        (workspace_id, email, role, hash_token(token), ctx.user_id, expires),
+        "INSERT INTO invitations(workspace_id, email, matricula, role, token_hash, invited_by, "
+        "expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+        (workspace_id, email, matricula, role, hash_token(token), ctx.user_id, expires),
     )
     assert row
     # O token só existe aqui: o envio por e-mail é pendente; o administrador copia o link.
@@ -213,7 +227,7 @@ def list_invitations(ctx: Ctx, workspace_id: str) -> list[dict]:
     me = membership(ctx, workspace_id)
     assert_can(me, "workspace.invite")
     return ctx.all(
-        "SELECT id, email, role, expires_at FROM invitations WHERE workspace_id=%s "
+        "SELECT id, email, matricula, role, expires_at FROM invitations WHERE workspace_id=%s "
         "AND accepted_at IS NULL AND expires_at > now() AND (%s OR invited_by=%s) "
         "ORDER BY created_at DESC",
         (workspace_id, me.role == "admin", ctx.user_id),
@@ -230,13 +244,20 @@ def revoke_invitation(ctx: Ctx, workspace_id: str, invitation_id: str) -> None:
         )
 
 
-def accept_invitation(ctx: Ctx, user: dict, token: str) -> dict:
-    """O convite vale só para o e-mail convidado, uma única vez e dentro da validade."""
-    inv = ctx.one("SELECT * FROM invitations WHERE token_hash=%s FOR UPDATE", (hash_token(token),))
-    if not inv or inv["accepted_at"] or inv["expires_at"] < datetime.now(UTC):
-        raise GoneError("Convite inválido ou expirado. Peça um novo ao administrador.")
-    if inv["email"] != user["email"].lower():
-        raise ForbiddenError("Este convite foi enviado para outro e-mail")
+def _my_matricula(ctx: Ctx) -> str | None:
+    row = ctx.one("SELECT matricula FROM users WHERE id=%s", (ctx.user_id,))
+    return (row["matricula"] or "").upper() or None if row else None
+
+
+def _is_for_me(ctx: Ctx, user: dict, inv: dict) -> bool:
+    if inv["email"]:
+        return inv["email"] == user["email"].lower()
+    return bool(inv["matricula"]) and inv["matricula"].upper() == _my_matricula(ctx)
+
+
+def _join_by_invitation(ctx: Ctx, user: dict, inv: dict) -> dict:
+    if not _is_for_me(ctx, user, inv):
+        raise ForbiddenError("Este convite foi enviado para outra pessoa")
     ctx.run(
         "INSERT INTO workspace_members(workspace_id,user_id,role) VALUES (%s,%s,%s) "
         "ON CONFLICT (workspace_id,user_id) DO NOTHING",
@@ -244,6 +265,50 @@ def accept_invitation(ctx: Ctx, user: dict, token: str) -> dict:
     )
     ctx.run("UPDATE invitations SET accepted_at=now() WHERE id=%s", (inv["id"],))
     return {"workspace_id": inv["workspace_id"]}
+
+
+def accept_invitation(ctx: Ctx, user: dict, token: str) -> dict:
+    """O convite vale só para o e-mail convidado, uma única vez e dentro da validade."""
+    inv = ctx.one("SELECT * FROM invitations WHERE token_hash=%s FOR UPDATE", (hash_token(token),))
+    if not inv or inv["accepted_at"] or inv["expires_at"] < datetime.now(UTC):
+        raise GoneError("Convite inválido ou expirado. Peça um novo ao administrador.")
+    return _join_by_invitation(ctx, user, inv)
+
+
+def list_my_invitations(ctx: Ctx, user: dict) -> list[dict]:
+    """Convites pendentes endereçados ao e-mail de quem está logado (central de notificações)."""
+    return ctx.all(
+        "SELECT i.id, i.role, i.expires_at, i.created_at, w.name AS workspace_name, "
+        "u.name AS invited_by_name FROM invitations i "
+        "JOIN workspaces w ON w.id = i.workspace_id JOIN users u ON u.id = i.invited_by "
+        "WHERE (i.email=%s OR (i.matricula IS NOT NULL AND i.matricula=%s)) "
+        "AND i.accepted_at IS NULL AND i.expires_at > now() "
+        "ORDER BY i.created_at DESC",
+        (user["email"].lower(), _my_matricula(ctx)),
+    )
+
+
+def _my_invitation(ctx: Ctx, user: dict, invitation_id: str) -> dict:
+    # Convite inexistente e convite de outra pessoa respondem igual: não revela o ID.
+    inv = (
+        ctx.one("SELECT * FROM invitations WHERE id=%s FOR UPDATE", (invitation_id,))
+        if is_uuid(invitation_id)
+        else None
+    )
+    if not inv or not _is_for_me(ctx, user, inv):
+        raise ForbiddenError()
+    if inv["accepted_at"] or inv["expires_at"] < datetime.now(UTC):
+        raise GoneError("Convite inválido ou expirado. Peça um novo ao administrador.")
+    return inv
+
+
+def accept_my_invitation(ctx: Ctx, user: dict, invitation_id: str) -> dict:
+    return _join_by_invitation(ctx, user, _my_invitation(ctx, user, invitation_id))
+
+
+def decline_my_invitation(ctx: Ctx, user: dict, invitation_id: str) -> None:
+    inv = _my_invitation(ctx, user, invitation_id)
+    ctx.run("DELETE FROM invitations WHERE id=%s", (inv["id"],))
 
 
 def update_my_prefs(
