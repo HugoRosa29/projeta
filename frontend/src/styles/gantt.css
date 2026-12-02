@@ -23,7 +23,9 @@
 .tl-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 6px 6px 12px; border-radius: var(--radius-sm); background: var(--azul-tint); color: var(--azul); font-size: 0.875rem; }
 
 /* Rolagem nos dois sentidos; título e cabeçalho ficam presos. */
-.g-scroll { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+/* `scrollbar-gutter: stable` reserva o lugar da barra vertical: sem isso, ela aparecer muda a
+   largura útil, o zoom "Ajustar" recalcula a largura do gráfico e a barra some e volta (pisca). */
+.g-scroll { overflow: auto; scrollbar-gutter: stable; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .g-inner { position: relative; min-width: 100%; }
 
 .g-head { position: sticky; top: 0; z-index: 5; display: flex; height: 40px; background: var(--surface); border-bottom: 1px solid var(--line); }

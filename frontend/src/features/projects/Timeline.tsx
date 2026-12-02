@@ -139,7 +139,8 @@ export function Timeline({ tasks, canWrite, onOpen, projectId }: { tasks: Task[]
     if (!el) return;
     setViewW(el.clientWidth);
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setViewW(el.clientWidth));
+    // Só reage a mudança real de largura (inteira): evita laço de re-render por subpixel.
+    const ro = new ResizeObserver(() => setViewW((w) => (Math.abs(w - el.clientWidth) >= 1 ? el.clientWidth : w)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [hasRows]);
@@ -194,7 +195,8 @@ export function Timeline({ tasks, canWrite, onOpen, projectId }: { tasks: Task[]
   const windowDays = ZOOMS.find((z) => z[0] === zoom)![2];
   // Nunca mais estreito que "Ajustar": se o projeto cabe na janela, cabe na tela.
   const ppd = zoom === "ajustar" ? fit : Math.max(fit, visible / windowDays);
-  const chartW = Math.ceil(days * ppd);
+  // Em "Ajustar" arredonda para baixo: 1px a mais já cria rolagem lateral, que muda a altura útil.
+  const chartW = zoom === "ajustar" ? Math.floor(days * ppd) : Math.ceil(days * ppd);
   const idx = (d: string) => Math.round((ms(d) - startMs) / DAY);
   const xOf = (d: string) => idx(d) * ppd;
   const scrolls = chartW > visible + 4;
