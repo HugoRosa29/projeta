@@ -1,4 +1,6 @@
-from ..db import Ctx, Jsonb
+from psycopg.types.json import Jsonb
+
+from ..db import Ctx
 
 
 def log_activity(

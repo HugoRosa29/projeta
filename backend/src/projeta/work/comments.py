@@ -84,7 +84,7 @@ def edit_comment(ctx: Ctx, comment_id: str, body: str) -> dict:
     if not _is_author_who_can_comment(ctx, c, a):
         raise ForbiddenError()
     ctx.run(
-        "UPDATE task_comments SET body = %s, edited_at = UTC_TIMESTAMP(6) WHERE id = %s",
+        "UPDATE task_comments SET body = %s, edited_at = now() WHERE id = %s",
         (_clean(body), comment_id),
     )
     row = ctx.one(f"{_SELECT} WHERE c.id = %s", (comment_id,))

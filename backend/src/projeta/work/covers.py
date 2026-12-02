@@ -19,13 +19,12 @@ def set_cover(ctx: Ctx, project_id: str, data: bytes) -> dict:
     ctype = sniff_type(data)
     if not ctype:
         raise BadRequestError("Formato não aceito. Envie uma imagem PNG, JPEG ou WebP.")
-    ctx.run(
-        "INSERT INTO project_covers(project_id, content_type, data) VALUES (%s,%s,%s) AS new "
-        "ON DUPLICATE KEY UPDATE content_type=new.content_type, "
-        "data=new.data, updated_at=UTC_TIMESTAMP(6)",
+    row = ctx.one(
+        "INSERT INTO project_covers(project_id, content_type, data) VALUES (%s,%s,%s) "
+        "ON CONFLICT (project_id) DO UPDATE SET content_type=EXCLUDED.content_type, "
+        "data=EXCLUDED.data, updated_at=now() RETURNING updated_at",
         (project_id, ctype, data),
     )
-    row = ctx.one("SELECT updated_at FROM project_covers WHERE project_id = %s", (project_id,))
     assert row
     return {"cover_version": row["updated_at"]}
 

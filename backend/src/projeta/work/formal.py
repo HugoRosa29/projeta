@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from ..db import Ctx, Jsonb
+from psycopg.types.json import Jsonb
+
+from ..db import Ctx
 from ..errors import BadRequestError, ConflictError, ForbiddenError
 from ..identity.access import (
     IN_WORKSPACE_OR_RECEIVED,
@@ -18,7 +20,6 @@ from ..identity.access import (
     role_in,
 )
 from .activity import log_activity
-from .folders import FOLDER_IN_WORKSPACE
 
 PHASES = ("initiation", "planning", "execution", "monitoring", "closing")
 PHASE_LABEL = {
@@ -88,7 +89,7 @@ def set_member_roles(ctx: Ctx, project_id: str, user_id: str, roles: list[str]) 
     row = ctx.one(
         "UPDATE project_members SET roles = %s WHERE project_id = %s AND user_id = %s "
         "RETURNING roles",
-        (Jsonb(clean), project_id, user_id),
+        (clean, project_id, user_id),
     )
     if not row:
         raise BadRequestError("A pessoa precisa estar vinculada ao projeto antes de ter função.")
@@ -117,8 +118,8 @@ def draft_status_note(ctx: Ctx, project_id: str) -> dict:
         (project_id, since),
     )
     pending = ctx.all(
-        "SELECT title, CAST(due_date AS CHAR) AS due FROM tasks WHERE project_id = %s "
-        "AND status <> 'done' ORDER BY due_date IS NULL, due_date, position LIMIT 20",
+        "SELECT title, due_date::text AS due FROM tasks WHERE project_id = %s "
+        "AND status <> 'done' ORDER BY due_date NULLS LAST, position LIMIT 20",
         (project_id,),
     )
     blocked = ctx.all(
@@ -126,7 +127,7 @@ def draft_status_note(ctx: Ctx, project_id: str) -> dict:
         (project_id,),
     )
     overdue = ctx.all(
-        "SELECT title, CAST(due_date AS CHAR) AS due FROM tasks WHERE project_id = %s "
+        "SELECT title, due_date::text AS due FROM tasks WHERE project_id = %s "
         "AND status <> 'done' AND due_date < current_date ORDER BY due_date",
         (project_id,),
     )
@@ -258,17 +259,12 @@ def save_term(ctx: Ctx, project_id: str, kind: str, content: dict, expected_vers
         raise ConflictError(
             "O termo mudou desde que você o abriu. Recarregue e reaplique a edição."
         )
-    ctx.run(
-        "INSERT INTO project_terms(project_id, kind, content, updated_by) VALUES (%s,%s,%s,%s) AS new "
-        "ON DUPLICATE KEY UPDATE content = new.content, "
-        "version = project_terms.version + 1, updated_by = new.updated_by, "
-        "updated_at = UTC_TIMESTAMP(6)",
-        (project_id, kind, Jsonb(content), ctx.user_id),
-    )
     row = ctx.one(
-        "SELECT kind, content, version, updated_at FROM project_terms "
-        "WHERE project_id = %s AND kind = %s",
-        (project_id, kind),
+        "INSERT INTO project_terms(project_id, kind, content, updated_by) VALUES (%s,%s,%s,%s) "
+        "ON CONFLICT (project_id, kind) DO UPDATE SET content = EXCLUDED.content, "
+        "version = project_terms.version + 1, updated_by = EXCLUDED.updated_by, "
+        "updated_at = now() RETURNING kind, content, version, updated_at",
+        (project_id, kind, Jsonb(content), ctx.user_id),
     )
     assert row
     log_activity(ctx, a.project["workspace_id"], f"project.{kind}_saved", project_id)
@@ -280,13 +276,13 @@ def draft_tep(ctx: Ctx, project_id: str) -> dict:
     project_access(ctx, project_id)
     tap = get_term(ctx, project_id, "tap")["content"]
     milestones = ctx.all(
-        "SELECT title, phase, CAST(due_date AS CHAR) AS due, CAST(DATE(completed_at) AS CHAR) AS done_on "
+        "SELECT title, phase, due_date::text AS due, completed_at::date::text AS done_on "
         "FROM tasks WHERE project_id = %s AND is_milestone "
-        "ORDER BY due_date IS NULL, due_date, position",
+        "ORDER BY due_date NULLS LAST, position",
         (project_id,),
     )
     span = ctx.one(
-        "SELECT CAST(DATE(min(created_at)) AS CHAR) AS start, CAST(DATE(max(completed_at)) AS CHAR) AS finish "
+        "SELECT min(created_at)::date::text AS start, max(completed_at)::date::text AS finish "
         "FROM tasks WHERE project_id = %s",
         (project_id,),
     )
@@ -318,7 +314,7 @@ VIA_UNIT = """CASE WHEN p.workspace_id <> %(ws)s THEN (
       JOIN workspaces ow ON ow.org_unit = u.sigla WHERE ow.id = p.workspace_id
     UNION ALL
     SELECT u.sigla, u.label, u.parent FROM org_units u JOIN up ON u.sigla = up.parent)
-  SELECT JSON_OBJECT('sigla', up.sigla, 'label', COALESCE(NULLIF(up.label, ''), up.sigla))
+  SELECT jsonb_build_object('sigla', up.sigla, 'label', COALESCE(NULLIF(up.label, ''), up.sigla))
   FROM up JOIN workspaces vw ON vw.id = %(ws)s AND vw.org_unit = up.parent LIMIT 1) END AS via_unit"""
 
 
@@ -327,14 +323,14 @@ def portfolio(ctx: Ctx, workspace_id: str) -> list[dict]:
     role_in(ctx, workspace_id)
     rows = ctx.all(
         f"""SELECT p.id, p.workspace_id, p.name, p.phase, p.approach, p.sei_process, p.summary, p.attributes, p.progress,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id) AS task_count,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id) AS task_count,
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id
              AND t.status = 'done') AS done_count,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id
              AND t.status = 'doing') AS doing_count,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id
              AND t.status <> 'done' AND t.due_date < current_date) AS overdue_count,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id
              AND t.status = 'blocked') AS blocked_count,
           (SELECT n.state FROM project_status_notes n WHERE n.project_id = p.id
              ORDER BY n.created_at DESC LIMIT 1) AS last_note_state,
@@ -344,12 +340,13 @@ def portfolio(ctx: Ctx, workspace_id: str) -> list[dict]:
           -- Datas para a esteira e a timeline da home. O TAP é texto livre: a interface interpreta.
           (SELECT min(t.due_date) FROM tasks t WHERE t.project_id = p.id) AS first_due,
           (SELECT max(t.due_date) FROM tasks t WHERE t.project_id = p.id) AS last_due,
-          (SELECT pt.content->>'$.data_inicio' FROM project_terms pt
+          (SELECT pt.content->>'data_inicio' FROM project_terms pt
              WHERE pt.project_id = p.id AND pt.kind = 'tap') AS tap_start,
-          (SELECT pt.content->>'$.data_termino' FROM project_terms pt
+          (SELECT pt.content->>'data_termino' FROM project_terms pt
              WHERE pt.project_id = p.id AND pt.kind = 'tap') AS tap_end,
-          DATE(p.created_at) AS created_on,
-          {FOLDER_IN_WORKSPACE},
+          p.created_at::date AS created_on,
+          -- Pasta só vale no espaço dono: quem recebeu pelo organograma não vê a organização alheia.
+          CASE WHEN p.workspace_id = %(ws)s THEN p.folder_id::text END AS folder_id,
           {SHARED_FROM},
           {VIA_UNIT}
         FROM projects p

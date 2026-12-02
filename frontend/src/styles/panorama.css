@@ -123,35 +123,19 @@
 
 /* Diálogo "Pastas de projetos". */
 .fd-dialog { max-width: 620px; }
-.fd-intro { margin: 0 0 16px; font-size: 0.8125rem; }
-.fd-section + .fd-section { margin-top: 20px; }
-.fd-sub { margin: 0 0 8px; font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-60); }
+.fd-intro { margin: 0 0 12px; font-size: 0.875rem; }
 .fd-new, .fd-rename { display: flex; gap: 8px; align-items: center; }
-.fd-new { margin-bottom: 8px; }
-.fd-new .input { flex: 1; min-width: 0; }
-.fd-create { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.fd-new { margin-bottom: 12px; }
 .fd-rename { flex: 1; }
-.fd-rename .input { flex: 1; min-width: 0; }
 .fd-rename .input, .fd-new .input { min-height: 36px; padding: 6px 12px; }
 .fd-folders, .fd-projects { list-style: none; margin: 0; padding: 0; }
-.fd-folders { border: 1px solid var(--line); border-radius: var(--radius-sm, 10px); }
-.fd-folder { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 6px 4px 12px; font-size: 0.875rem; }
-.fd-folder + .fd-folder { border-top: 1px solid var(--line); }
-.fd-folder-icon { flex: none; color: var(--ink-60); }
+.fd-folder { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
 .fd-folder-name { margin-right: auto; overflow-wrap: anywhere; }
-.fd-count { color: var(--ink-60); font-size: 0.8125rem; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fd-empty { margin: 4px 0 0; font-size: 0.8125rem; }
-.fd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.fd-head .fd-sub { margin: 0; }
-.fd-search { width: 220px; max-width: 55%; min-height: 32px; padding: 4px 10px; font-size: 0.8125rem; }
-/* Uma rolagem só para todos os grupos; o cabeçalho do grupo fica preso no topo enquanto rola. */
-.fd-scroll { max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm, 10px); }
-.fd-group-title { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 12px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 0.8125rem; font-weight: 600; }
-.fd-project { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
-.fd-group:last-child .fd-project:last-child { border-bottom: 0; }
+.fd-sub { margin: 18px 0 8px; font-size: 0.9375rem; }
+.fd-projects { max-height: 340px; overflow-y: auto; }
+.fd-project { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
 .fd-project label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fd-project .pn-select { flex: none; width: 180px; max-width: 45%; min-height: 32px; color: var(--ink-60); }
-.fd-project .pn-select.fd-filed { color: var(--ink); font-weight: 600; }
+.fd-project .pn-select { flex: none; width: 190px; max-width: 45%; }
 .ab-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; font-size: 0.8125rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
 .ab-alert { padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--g) 14%, var(--surface)); color: color-mix(in srgb, var(--g) 80%, var(--ink)); font-size: 0.75rem; font-weight: 600; }
 /* Projetos em mini-blocos dentro do bloco da área; quantos cabem por linha segue a largura.

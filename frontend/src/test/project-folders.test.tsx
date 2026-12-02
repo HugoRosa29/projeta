@@ -59,9 +59,9 @@ it("painel de pastas ao lado, pastas na raiz e só os projetos fora de pasta lis
   expect(grid().getByRole("button", { name: /ERP corporativo\s*2 projetos/ })).toBeInTheDocument();
   const lista = screen.getByRole("list", { name: "Projetos" });
   expect(within(lista).getAllByRole("listitem").map((r) => r.querySelector("strong")?.textContent)).toEqual(["Portal", "Recebido"]);
-  // Quem gere arrasta os próprios e também os recebidos (a pasta é deste espaço).
+  // Quem gere arrasta os próprios; o recebido pelo organograma não vai para pasta.
   expect(within(lista).getByText("Portal").closest("a")).toHaveAttribute("draggable", "true");
-  expect(within(lista).getByText("Recebido").closest("a")).toHaveAttribute("draggable", "true");
+  expect(within(lista).getByText("Recebido").closest("a")).not.toHaveAttribute("draggable");
 });
 
 it("soltar um projeto numa pasta do painel o guarda nela na hora", async () => {
@@ -79,7 +79,7 @@ it("soltar um projeto numa pasta do painel o guarda nela na hora", async () => {
   fireEvent.dragEnter(alvo, { dataTransfer: data });
   expect(alvo).toHaveClass("pf-drop");
   fireEvent.drop(alvo, { dataTransfer: data });
-  await waitFor(() => expect(put).toHaveBeenCalledWith("/projects/Portal/folder", { folder_id: "f-erp", workspace_id: "disid" }));
+  await waitFor(() => expect(put).toHaveBeenCalledWith("/projects/Portal/folder", { folder_id: "f-erp" }));
   // Otimista: sai da raiz sem esperar o servidor.
   await waitFor(() => expect(screen.queryByText("Portal")).not.toBeInTheDocument());
 });
@@ -135,15 +135,7 @@ it("botão direito no projeto: Mover para outra pasta", async () => {
   const menu = screen.getByRole("menu");
   expect(within(menu).getByRole("menuitem", { name: /ERP corporativo/ })).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(within(menu).getByRole("menuitem", { name: /Vazia/ }));
-  await waitFor(() => expect(put).toHaveBeenCalledWith("/projects/ERP 06.04/folder", { folder_id: "f-vazia", workspace_id: "disid" }));
-});
-
-it("recebido de outra área vai para pasta deste espaço pelo botão direito", async () => {
-  const put = vi.spyOn(api, "put").mockResolvedValue({});
-  show(true);
-  fireEvent.contextMenu((await screen.findByText("Recebido")).closest("a")!, { clientX: 10, clientY: 10 });
-  await userEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /ERP corporativo/ }));
-  await waitFor(() => expect(put).toHaveBeenCalledWith("/projects/Recebido/folder", { folder_id: "f-erp", workspace_id: "disid" }));
+  await waitFor(() => expect(put).toHaveBeenCalledWith("/projects/ERP 06.04/folder", { folder_id: "f-vazia" }));
 });
 
 it("quem não gere navega pelas pastas, sem criar, renomear, arrastar nem mover", async () => {

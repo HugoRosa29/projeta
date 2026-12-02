@@ -1,28 +1,22 @@
 # Sobe tudo: `docker compose up --build` (ou `make up`) e abra http://localhost:5173.
 # Configuração opcional num arquivo .env na raiz (ignorado pelo git): veja .env.example.
-# Produção: esteira DevOps da Terracap (Dockerfile na raiz); veja docs/guides/deploy.md.
+# Produção: veja docs/guides/deploy.md.
 services:
-  # MySQL só para desenvolvimento e testes: em produção a API usa o MySQL da Terracap.
-  # A colação precisa ser utf8mb4_0900_as_ci (sem caixa, com acento); o fuso do servidor, UTC.
   db:
-    image: mysql:8.4
-    container_name: projeta-mysql
-    command: >-
-      --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_as_ci
-      --default-time-zone=+00:00
+    image: postgres:17-alpine
+    container_name: projeta-pg
     environment:
-      MYSQL_ROOT_PASSWORD: root   # só dev: os testes criam o banco projeta_test com o root
-      MYSQL_USER: projeta
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-projeta}
-      MYSQL_DATABASE: projeta
+      POSTGRES_USER: projeta
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: projeta
     ports:
-      - "53306:3306"
+      - "55432:5432"
     volumes:
-      - projeta-mysql:/var/lib/mysql
+      - projeta-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"]
+      test: ["CMD-SHELL", "pg_isready -U projeta"]
       interval: 3s
-      retries: 30
+      retries: 20
 
   api:
     build: ./backend
@@ -30,7 +24,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: mysql://projeta:${MYSQL_PASSWORD:-projeta}@db:3306/projeta
+      DATABASE_URL: postgresql://projeta:projeta@db:5432/projeta
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       GIA_SERVICE: ${GIA_SERVICE:-http://gia-api}
       GIA_ENDPOINT: ${GIA_ENDPOINT:-/auth/autenticar}
@@ -53,4 +47,4 @@ services:
       - "5173:80"
 
 volumes:
-  projeta-mysql:
+  projeta-pgdata:

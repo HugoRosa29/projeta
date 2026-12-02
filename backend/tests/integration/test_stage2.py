@@ -24,7 +24,7 @@ def say(user: dict, ws: str, text: str, project_id: str | None = None, llm=None)
 
 def count_tasks(ws: str) -> int:
     with uow("00000000-0000-0000-0000-000000000000") as ctx:
-        return ctx.one("SELECT count(*) AS n FROM tasks WHERE workspace_id=%s", (ws,))["n"]
+        return ctx.one("SELECT count(*)::int AS n FROM tasks WHERE workspace_id=%s", (ws,))["n"]
 
 
 def test_texto_gera_eap_editavel_cancelar_descarta_e_confirmar_duas_vezes_grava_um_conjunto():
@@ -74,9 +74,9 @@ def test_texto_gera_eap_editavel_cancelar_descarta_e_confirmar_duas_vezes_grava_
         assert found and found[0]["id"] in {
             t["id"] for t in lst
         }  # localizável pela busca/assistente
-        deps = ctx.one("SELECT count(*) AS n FROM task_dependencies")["n"]
+        deps = ctx.one("SELECT count(*)::int AS n FROM task_dependencies")["n"]
         assert deps > 0
-        act = ctx.one("SELECT count(*) AS n FROM activity WHERE via='assistant'")["n"]
+        act = ctx.one("SELECT count(*)::int AS n FROM activity WHERE via='assistant'")["n"]
         assert act == expected  # histórico marca a origem
 
 
@@ -135,13 +135,10 @@ def test_projeto_parado_mostra_criterio_e_ultima_atividade():
     pid = make_project(ana, ws, "Projeto antigo")
     with uow(ana["id"]) as ctx:
         ctx.run(
-            "UPDATE activity SET created_at = UTC_TIMESTAMP(6) - INTERVAL 30 DAY WHERE project_id=%s",
+            "UPDATE activity SET created_at = now() - interval '30 days' WHERE project_id=%s",
             (pid,),
         )
-        ctx.run(
-            "UPDATE projects SET created_at = UTC_TIMESTAMP(6) - INTERVAL 40 DAY WHERE id=%s",
-            (pid,),
-        )
+        ctx.run("UPDATE projects SET created_at = now() - interval '40 days' WHERE id=%s", (pid,))
     m = say(ana, ws, "Qual projeto ficou parado?")
     assert "Projeto antigo" in m["content"] and "7 dias" in m["content"]
     assert m["links"][0]["href"] == f"/projetos/{pid}"

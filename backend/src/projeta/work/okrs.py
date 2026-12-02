@@ -103,7 +103,7 @@ _KR_SELECT = f"""SELECT k.id, k.objective_id, k.title, k.owner_id, ou.name AS ow
   k.position, k.created_at, k.project_id, k.cost,
   CASE WHEN {VISIBLE_PROJECT} THEN p.name END AS project_name,
   COALESCE(p.progress, (SELECT CASE WHEN count(*) > 0 THEN
-      CAST(round(100.0 * COUNT(CASE WHEN t.status = 'done' THEN 1 END) / count(*)) AS SIGNED) END
+      round(100.0 * count(*) FILTER (WHERE t.status = 'done') / count(*))::int END
     FROM tasks t WHERE t.project_id = p.id)) AS project_progress,
   o.workspace_id, o.period
 FROM key_results k JOIN objectives o ON o.id = k.objective_id
@@ -217,7 +217,8 @@ def _attach_krs(
     krs = [
         _shape_kr(ctx, r, m, pace, now)
         for r in ctx.all(
-            f"{_KR_SELECT} WHERE k.objective_id IN %(ids)s ORDER BY k.position, k.created_at",
+            f"{_KR_SELECT} WHERE k.objective_id = ANY(%(ids)s::uuid[]) "
+            "ORDER BY k.position, k.created_at",
             {"ids": [o["id"] for o in objectives], "uid": ctx.user_id},
         )
     ]
@@ -281,14 +282,14 @@ def my_okrs(ctx: Ctx, workspace_id: str, timezone: str, now: datetime | None = N
         _shape_kr(ctx, r, m, pace, now)
         for r in ctx.all(
             f"{_KR_SELECT} WHERE o.workspace_id = %(ws)s AND o.period = %(period)s "
-            "AND k.owner_id = %(uid)s ORDER BY k.last_checkin_at, k.position",
+            "AND k.owner_id = %(uid)s ORDER BY k.last_checkin_at NULLS FIRST, k.position",
             {"ws": workspace_id, "period": period, "uid": ctx.user_id},
         )
     ]
     titles = {
         r["id"]: r["title"]
         for r in ctx.all(
-            "SELECT id, title FROM objectives WHERE id IN %s",
+            "SELECT id, title FROM objectives WHERE id = ANY(%s::uuid[])",
             ([k["objective_id"] for k in krs],),
         )
     }
@@ -398,15 +399,10 @@ def create_objective(
     owner_id: str | None = None,
 ) -> dict:
     assert_can(membership(ctx, workspace_id), "okr.manage")
-    # A posição é lida antes: o MySQL não aceita subconsulta na própria tabela dentro do VALUES.
-    nxt = ctx.one(
-        "SELECT COALESCE(max(position), 0) + 1 AS n FROM objectives WHERE workspace_id = %s",
-        (workspace_id,),
-    )
-    assert nxt
     row = ctx.one(
         "INSERT INTO objectives(workspace_id, period, title, description, owner_id, created_by, "
-        "position) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+        "position) VALUES (%s,%s,%s,%s,%s,%s, (SELECT COALESCE(max(position), 0) + 1 "
+        "FROM objectives WHERE workspace_id = %s)) RETURNING id",
         (
             workspace_id,
             _check_period(period),
@@ -414,7 +410,7 @@ def create_objective(
             (description or "").strip()[:2000],
             _check_owner(ctx, workspace_id, owner_id),
             ctx.user_id,
-            nxt["n"],
+            workspace_id,
         ),
     )
     assert row
@@ -436,7 +432,7 @@ def update_objective(ctx: Ctx, objective_id: str, fields: dict) -> None:
     if sets:
         cols = ", ".join(f"{k} = %({k})s" for k in sets)
         ctx.run(
-            f"UPDATE objectives SET {cols}, updated_at = UTC_TIMESTAMP(6) WHERE id = %(id)s",
+            f"UPDATE objectives SET {cols}, updated_at = now() WHERE id = %(id)s",
             {**sets, "id": objective_id},
         )
 
@@ -499,14 +495,11 @@ def create_key_result(ctx: Ctx, objective_id: str, data: dict) -> dict:
     v.update(objective_id=objective_id)
     cols = ", ".join(v)
     vals = ", ".join(f"%({k})s" for k in v)
-    nxt = ctx.one(
-        "SELECT COALESCE(max(position), 0) + 1 AS n FROM key_results WHERE objective_id = %s",
-        (objective_id,),
-    )
-    assert nxt
     row = ctx.one(
-        f"INSERT INTO key_results({cols}, position) VALUES ({vals}, %(_position)s) RETURNING id",
-        {**v, "_position": nxt["n"]},
+        f"INSERT INTO key_results({cols}, position) VALUES ({vals}, "
+        "(SELECT COALESCE(max(position), 0) + 1 FROM key_results WHERE objective_id = %(objective_id)s)) "
+        "RETURNING id",
+        v,
     )
     assert row
     return {"id": row["id"]}

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import Any
 
-from ..db import Ctx, Jsonb
+from ..db import Ctx
 from ..errors import BadRequestError, ConflictError, ForbiddenError
 from ..identity.access import (
     TASK_SELECT,
@@ -35,7 +35,7 @@ EDITABLE = (
 
 
 def _title_contains(q: str) -> str:
-    """Padrão LIKE para "título contém q": %, _ e \\ digitados pela pessoa valem literalmente."""
+    """Padrão ILIKE para "título contém q": %, _ e \\ digitados pela pessoa valem literalmente."""
     escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
 
@@ -195,7 +195,7 @@ def create_task(
             100 if status == "done" else (fields.get("progress") or 0),
             phase,
             bool(fields.get("is_milestone")),
-            Jsonb(fields.get("labels") or []),
+            fields.get("labels") or [],
             pos["p"],
             ctx.user_id,
             datetime.now(UTC) if status == "done" else None,
@@ -238,7 +238,7 @@ def list_project_tasks(
         where.append("t.assignee_id = %(assignee)s")
         params["assignee"] = assignee_id
     if q and q.strip():
-        where.append("t.title LIKE %(q)s")
+        where.append("t.title ILIKE %(q)s")
         params["q"] = _title_contains(q)
     return ctx.all(
         f"{TASK_SELECT} WHERE {' AND '.join(where)} ORDER BY t.position, t.created_at", params
@@ -271,16 +271,16 @@ def list_my_tasks(
         where.append("t.priority = %(priority)s")
         params["priority"] = priority
     if due == "overdue":
-        where.append("t.due_date < %(today)s AND t.status <> 'done'")
+        where.append("t.due_date < %(today)s::date AND t.status <> 'done'")
     elif due == "today":
-        where.append("t.due_date = %(today)s")
+        where.append("t.due_date = %(today)s::date")
     elif due == "week":
-        where.append("t.due_date BETWEEN %(today)s AND DATE_ADD(%(today)s, INTERVAL 7 DAY)")
+        where.append("t.due_date BETWEEN %(today)s::date AND %(today)s::date + 7")
     elif due == "none":
         where.append("t.due_date IS NULL")
     # VISIBLE_PROJECT referencia o alias p, que TASK_SELECT já traz (LEFT JOIN projects p).
     return ctx.all(
-        f"{TASK_SELECT} WHERE {' AND '.join(where)} ORDER BY t.due_date IS NULL, t.due_date, "
+        f"{TASK_SELECT} WHERE {' AND '.join(where)} ORDER BY t.due_date NULLS LAST, "
         f"{PRIORITY_ORDER}, t.created_at",
         params,
     )
@@ -289,7 +289,7 @@ def list_my_tasks(
 def get_task(ctx: Ctx, task_id: str) -> dict:
     a = task_access(ctx, task_id)
     deps = ctx.all(
-        "SELECT d.depends_on_id AS id, t.title, t.status, CAST(t.due_date AS CHAR) AS due_date "
+        "SELECT d.depends_on_id AS id, t.title, t.status, t.due_date::text AS due_date "
         "FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_id WHERE d.task_id = %s "
         "ORDER BY t.title",
         (task_id,),
@@ -392,8 +392,6 @@ def update_task(
     sets: dict[str, Any] = {k: v for k, v in fields.items() if k != "status"}
     if "title" in sets:
         sets["title"] = sets["title"].strip()
-    if "labels" in sets:
-        sets["labels"] = Jsonb(sets["labels"] or [])
     status = fields.get("status")
     if status is not None:
         sets["status"] = status
@@ -408,7 +406,7 @@ def update_task(
     if sets:
         cols = ", ".join(f"{c} = %({c})s" for c in sets)
         ctx.run(
-            f"UPDATE tasks SET {cols}, version = version + 1, updated_at = UTC_TIMESTAMP(6) WHERE id = %(_id)s",
+            f"UPDATE tasks SET {cols}, version = version + 1, updated_at = now() WHERE id = %(_id)s",
             {**sets, "_id": task_id},
         )
     if sprint_changed:
@@ -416,8 +414,8 @@ def update_task(
     if "phase" in sets and not parent_after:
         # As subtarefas acompanham a mãe para a nova fase.
         ctx.run(
-            "UPDATE tasks SET phase = %s, version = version + 1, updated_at = UTC_TIMESTAMP(6) "
-            "WHERE parent_id = %s AND NOT (phase <=> %s)",
+            "UPDATE tasks SET phase = %s, version = version + 1, updated_at = now() "
+            "WHERE parent_id = %s AND phase IS DISTINCT FROM %s",
             (sets["phase"], task_id, sets["phase"]),
         )
     if "due_date" in sets and str(sets["due_date"] or "") != str(task["due_date"] or ""):
@@ -492,7 +490,7 @@ def add_dependency(ctx: Ctx, task_id: str, depends_on_id: str) -> None:
     if cycle:
         raise ConflictError("Essa dependência criaria um ciclo entre as tarefas")
     ctx.run(
-        "INSERT INTO task_dependencies(task_id, depends_on_id) VALUES (%s,%s) ON DUPLICATE KEY UPDATE task_dependencies.task_id = task_dependencies.task_id",
+        "INSERT INTO task_dependencies(task_id, depends_on_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
         (task_id, depends_on_id),
     )
     ctx.run("UPDATE tasks SET version = version + 1 WHERE id=%s", (task_id,))
@@ -518,7 +516,7 @@ def list_agenda(ctx: Ctx, workspace_id: str, start: str, end: str) -> list[dict]
     if not (_valid_date(start) and _valid_date(end)):
         raise BadRequestError("Período inválido")
     return ctx.all(
-        f"{TASK_SELECT} WHERE t.workspace_id = %(ws)s AND t.due_date BETWEEN %(a)s AND %(b)s "
+        f"{TASK_SELECT} WHERE t.workspace_id = %(ws)s AND t.due_date BETWEEN %(a)s::date AND %(b)s::date "
         f"AND ((t.project_id IS NULL AND t.owner_id = %(uid)s) OR "
         f"(t.project_id IS NOT NULL AND {VISIBLE_PROJECT} AND (t.assignee_id = %(uid)s OR t.is_milestone))) "
         "ORDER BY t.due_date, t.created_at",
@@ -554,10 +552,10 @@ def search_visible(
     ]
     params: dict[str, Any] = {"ws": workspace_id, "uid": ctx.user_id, "lim": min(limit, 50)}
     if due_from:
-        where.append("t.due_date >= %(df)s")
+        where.append("t.due_date >= %(df)s::date")
         params["df"] = due_from
     if due_to:
-        where.append("t.due_date <= %(dt)s")
+        where.append("t.due_date <= %(dt)s::date")
         params["dt"] = due_to
     if project_id:
         where.append("t.project_id = %(pid)s")
@@ -571,17 +569,17 @@ def search_visible(
         where.append("t.priority = %(priority)s")
         params["priority"] = priority
     if assignee_ids is not None:
-        where.append("t.assignee_id IN %(assignees)s")
+        where.append("t.assignee_id = ANY(%(assignees)s::uuid[])")
         params["assignees"] = [a for a in assignee_ids if is_uuid(a)]
     if unassigned:
         where.append("t.project_id IS NOT NULL AND t.assignee_id IS NULL")
     if no_due:
         where.append("t.due_date IS NULL")
     if query and query.strip():
-        where.append("t.title LIKE %(q)s")
+        where.append("t.title ILIKE %(q)s")
         params["q"] = _title_contains(query)
     return ctx.all(
-        f"{TASK_SELECT} WHERE {' AND '.join(where)} ORDER BY t.due_date IS NULL, t.due_date, "
+        f"{TASK_SELECT} WHERE {' AND '.join(where)} ORDER BY t.due_date NULLS LAST, "
         f"{PRIORITY_ORDER}, t.created_at LIMIT %(lim)s",
         params,
     )

@@ -14,8 +14,7 @@ from projeta.assistant import actions, proposals, service, tools
 from projeta.assistant.tools import Session
 from projeta.db import uow
 from projeta.errors import AppError, BadRequestError, ConflictError
-from projeta.identity import workspaces
-from projeta.work import folders, okrs, org, risks, sprints, tasks
+from projeta.work import okrs, risks, sprints, tasks
 
 TZ = "America/Sao_Paulo"
 
@@ -139,9 +138,11 @@ def test_plano_com_varias_areas_por_nome_grava_so_apos_confirmar(team):
     )
     assert r.get("proposta_criada"), r
     # A simulação rodou e foi desfeita: nada existe ainda.
-    assert count(adm, "SELECT count(*) AS n FROM sprints WHERE project_id=%s", (pid,)) == 0
-    assert count(adm, "SELECT count(*) AS n FROM project_risks WHERE project_id=%s", (pid,)) == 0
-    assert count(adm, "SELECT count(*) AS n FROM objectives WHERE workspace_id=%s", (ws,)) == 0
+    assert count(adm, "SELECT count(*)::int AS n FROM sprints WHERE project_id=%s", (pid,)) == 0
+    assert (
+        count(adm, "SELECT count(*)::int AS n FROM project_risks WHERE project_id=%s", (pid,)) == 0
+    )
+    assert count(adm, "SELECT count(*)::int AS n FROM objectives WHERE workspace_id=%s", (ws,)) == 0
 
     # Prévia com nomes no lugar de IDs.
     steps = prop["preview"]["steps"]
@@ -258,7 +259,7 @@ def test_plano_e_tudo_ou_nada(team):
     assert (
         count(
             adm,
-            "SELECT count(*) AS n FROM project_phases WHERE project_id=%s AND name='Piloto'",
+            "SELECT count(*)::int AS n FROM project_phases WHERE project_id=%s AND name='Piloto'",
             (pid,),
         )
         == 0
@@ -302,9 +303,9 @@ def test_convite_devolve_link_so_na_confirmacao(team):
     token = link.removeprefix("/convite/")
     with uow(adm["id"]) as ctx:
         stored = ctx.one(
-            "SELECT CAST(result AS CHAR) AS r FROM assistant_proposals WHERE id=%s", (prop["id"],)
+            "SELECT result::text AS r FROM assistant_proposals WHERE id=%s", (prop["id"],)
         )
-        msgs = ctx.all("SELECT content, CAST(links AS CHAR) AS l FROM assistant_messages")
+        msgs = ctx.all("SELECT content, links::text AS l FROM assistant_messages")
     assert token not in stored["r"]
     assert all(token not in m["content"] and token not in m["l"] for m in msgs)
 
@@ -427,7 +428,7 @@ def test_eap_pelo_nome_de_projeto_existente_entra_nele_e_nao_cria_outro(team):
     assert s.proposal["payload"]["project_id"] == team["aberto"]
     assert s.proposal["preview"]["project"] == "Portal do cidadão"
     confirm(adm, s.proposal["id"])
-    assert count(adm, "SELECT count(*) AS n FROM projects WHERE workspace_id=%s", (ws,)) == 2
+    assert count(adm, "SELECT count(*)::int AS n FROM projects WHERE workspace_id=%s", (ws,)) == 2
 
 
 def test_nome_novo_com_outro_projeto_em_tela_cria_projeto_novo(team):
@@ -503,7 +504,9 @@ def test_lote_muda_muitas_tarefas_num_passo_so(lote):
     assert len(step["targets"]) == 22  # a prévia lista exatamente o que muda
     assert "task_ids" not in {f["key"] for f in step["fields"]}
     assert (
-        count(adm, "SELECT count(*) AS n FROM tasks WHERE assignee_id=%s", (lote["mem"]["id"],))
+        count(
+            adm, "SELECT count(*)::int AS n FROM tasks WHERE assignee_id=%s", (lote["mem"]["id"],)
+        )
         == 0
     )
     confirm(adm, prop["id"])
@@ -530,12 +533,12 @@ def test_lote_adia_prazos_e_inicios(lote):
     )
     with uow(adm["id"]) as ctx:
         before = ctx.all(
-            "SELECT title, CAST(due_date AS CHAR) AS d FROM tasks WHERE phase='Testes' ORDER BY title"
+            "SELECT title, due_date::text AS d FROM tasks WHERE phase='Testes' ORDER BY title"
         )
     confirm(adm, prop["id"])
     with uow(adm["id"]) as ctx:
         after = ctx.all(
-            "SELECT title, CAST(due_date AS CHAR) AS d FROM tasks WHERE phase='Testes' ORDER BY title"
+            "SELECT title, due_date::text AS d FROM tasks WHERE phase='Testes' ORDER BY title"
         )
     assert [
         date.fromisoformat(a["d"]) - date.fromisoformat(b["d"])
@@ -576,7 +579,7 @@ def test_lote_selecao_congelada_e_versao_conferida(lote):
         tasks.update_task(ctx, alvo["id"], {"title": "Migrar seção renomeada"})
     with pytest.raises(ConflictError):
         confirm(adm, prop["id"])
-    assert count(adm, "SELECT count(*) AS n FROM tasks WHERE priority='low'", ()) == 0
+    assert count(adm, "SELECT count(*)::int AS n FROM tasks WHERE priority='low'", ()) == 0
 
 
 def test_lote_sem_responsavel_nao_vira_todas_e_respeita_permissao(lote):
@@ -626,66 +629,3 @@ def test_lote_sem_responsavel_nao_vira_todas_e_respeita_permissao(lote):
         ],
     )
     assert "shift_days" in r["erro"]
-
-
-# ------------------------------------------------------------------ projeto recebido
-
-
-@pytest.fixture
-def received():
-    """DISID compartilha "Portal DISID" com a COTIN, que tem a pasta "ERP"."""
-    disid = make_user("disid1", allotment="DISID", full_name="Romildo Ribeiro dos Santos")
-    cotin = make_user("cotin1", allotment="COTIN", full_name="Júlio Cézar Schettini Henriques")
-
-    def unit_ws(u: dict) -> str:
-        with uow(u["id"]) as ctx:
-            return next(w["id"] for w in workspaces.list_my_workspaces(ctx) if w["kind"] == "team")
-
-    ws_disid, ws_cotin = unit_ws(disid), unit_ws(cotin)
-    pid = make_project(disid, ws_disid, "Portal DISID")
-    with uow(disid["id"]) as ctx:
-        org.share_up(ctx, ws_disid, pid)
-    with uow(cotin["id"]) as ctx:
-        erp = folders.create_folder(ctx, ws_cotin, "ERP")["id"]
-    return {"cotin": cotin, "ws_cotin": ws_cotin, "pid": pid, "erp": erp}
-
-
-def _placement(user: dict, ws: str, pid: str) -> str | None:
-    with uow(user["id"]) as ctx:
-        row = ctx.one(
-            "SELECT CAST(folder_id AS CHAR) AS f FROM project_folder_placements "
-            "WHERE workspace_id=%s AND project_id=%s",
-            (ws, pid),
-        )
-    return row["f"] if row else None
-
-
-def test_assistente_guarda_projeto_recebido_em_pasta_do_espaco(received):
-    t = received
-    step = {"action": "project.set_folder", "params": {"project": "Portal DISID", "folder": "ERP"}}
-    r, prop = plan(t["cotin"], t["ws_cotin"], [step])
-    assert prop is not None, r
-    shown = {f["key"]: f["display"] for f in prop["preview"]["steps"][0]["fields"]}
-    assert shown == {"project_id": "Portal DISID", "folder_id": "ERP"}
-    assert _placement(t["cotin"], t["ws_cotin"], t["pid"]) is None  # só depois de confirmar
-    confirm(t["cotin"], prop["id"])
-    assert _placement(t["cotin"], t["ws_cotin"], t["pid"]) == t["erp"]
-
-
-def test_assistente_nao_alcanca_recebido_nas_demais_acoes(received):
-    t = received
-    # Pelo nome: as outras ações nem encontram o projeto recebido.
-    r, prop = plan(
-        t["cotin"],
-        t["ws_cotin"],
-        [{"action": "project.update", "params": {"project": "Portal DISID", "summary": "Mudado"}}],
-    )
-    assert prop is None and "Não encontrei projeto" in r["erro"]
-    # Pelo id: o escopo recusa mesmo se o plano chegar pronto.
-    with uow(t["cotin"]["id"]) as ctx, pytest.raises(AppError):
-        actions.execute(
-            ctx,
-            t["ws_cotin"],
-            TZ,
-            [{"action": "project.update", "params": {"project_id": t["pid"], "summary": "X"}}],
-        )

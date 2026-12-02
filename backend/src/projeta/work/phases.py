@@ -19,10 +19,10 @@ NAME_MAX = 200
 # Fase demais vira de novo uma lista longa: o objetivo é agrupar.
 MAX_PHASES = 30
 
-_SELECT = """SELECT CAST(f.id AS CHAR) AS id, f.name, f.position,
-  (SELECT count(*) FROM tasks t WHERE t.project_id = f.project_id AND t.phase = f.name)
+_SELECT = """SELECT f.id::text AS id, f.name, f.position,
+  (SELECT count(*)::int FROM tasks t WHERE t.project_id = f.project_id AND t.phase = f.name)
     AS task_count,
-  (SELECT count(*) FROM tasks t WHERE t.project_id = f.project_id AND t.phase = f.name
+  (SELECT count(*)::int FROM tasks t WHERE t.project_id = f.project_id AND t.phase = f.name
      AND t.status = 'done') AS done_count
   FROM project_phases f"""
 
@@ -53,7 +53,7 @@ def _find(ctx: Ctx, phase_id: str) -> dict:
     if not is_uuid(phase_id):
         raise ForbiddenError()
     f = ctx.one(
-        "SELECT CAST(id AS CHAR) AS id, CAST(project_id AS CHAR) AS project_id, name FROM project_phases "
+        "SELECT id::text AS id, project_id::text AS project_id, name FROM project_phases "
         "WHERE id = %s",
         (phase_id,),
     )
@@ -67,7 +67,7 @@ def _taken(ctx: Ctx, project_id: str, name: str, except_id: str | None = None) -
     return bool(
         ctx.one(
             "SELECT 1 AS x FROM project_phases WHERE project_id = %s AND lower(name) = lower(%s) "
-            "AND (%s IS NULL OR id <> %s)",
+            "AND (%s::uuid IS NULL OR id <> %s::uuid)",
             (project_id, name, except_id, except_id),
         )
     )
@@ -75,7 +75,7 @@ def _taken(ctx: Ctx, project_id: str, name: str, except_id: str | None = None) -
 
 def _insert(ctx: Ctx, project_id: str, name: str) -> str:
     stats = ctx.one(
-        "SELECT count(*) AS n, COALESCE(max(position), -1) AS last FROM project_phases "
+        "SELECT count(*)::int AS n, COALESCE(max(position), -1) AS last FROM project_phases "
         "WHERE project_id = %s",
         (project_id,),
     )
@@ -86,7 +86,7 @@ def _insert(ctx: Ctx, project_id: str, name: str) -> str:
         )
     row = ctx.one(
         "INSERT INTO project_phases(project_id, name, position) VALUES (%s, %s, %s) "
-        "RETURNING CAST(id AS CHAR) AS id",
+        "RETURNING id::text AS id",
         (project_id, name, stats["last"] + 1),
     )
     assert row
@@ -123,7 +123,7 @@ def rename_phase(ctx: Ctx, phase_id: str, name: str) -> dict:
     if name != f["name"]:
         # Versão sobe: quem estava com a tarefa aberta recebe 409 em vez de gravar o nome antigo.
         ctx.run(
-            "UPDATE tasks SET phase = %s, version = version + 1, updated_at = UTC_TIMESTAMP(6) "
+            "UPDATE tasks SET phase = %s, version = version + 1, updated_at = now() "
             "WHERE project_id = %s AND phase = %s",
             (name, f["project_id"], f["name"]),
         )
@@ -135,7 +135,7 @@ def delete_phase(ctx: Ctx, phase_id: str) -> None:
     """As tarefas da fase ficam "sem fase"; nenhuma é apagada."""
     f = _find(ctx, phase_id)
     ctx.run(
-        "UPDATE tasks SET phase = NULL, version = version + 1, updated_at = UTC_TIMESTAMP(6) "
+        "UPDATE tasks SET phase = NULL, version = version + 1, updated_at = now() "
         "WHERE project_id = %s AND phase = %s",
         (f["project_id"], f["name"]),
     )
@@ -148,7 +148,7 @@ def reorder_phases(ctx: Ctx, project_id: str, ids: list[str]) -> dict:
     current = {
         r["id"]
         for r in ctx.all(
-            "SELECT CAST(id AS CHAR) AS id FROM project_phases WHERE project_id = %s", (project_id,)
+            "SELECT id::text AS id FROM project_phases WHERE project_id = %s", (project_id,)
         )
     }
     if len(ids) != len(set(ids)) or set(ids) != current:

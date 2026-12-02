@@ -7,7 +7,7 @@ from projeta import db
 
 def test_migration_files_found_in_source_tree():
     names = [f.name for f in db.migration_files()]
-    assert names[0] == "001_baseline.sql"
+    assert names[0] == "001_core.sql"
     assert names == sorted(names)
 
 

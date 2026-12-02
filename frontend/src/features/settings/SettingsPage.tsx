@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Copy, Download, Layers, Network, Plus, Search, ShieldCheck, SlidersHorizontal, Trash2, Upload, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Building2, Copy, Download, Layers, Network, Plus, Search, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Avatar } from "../../components/Avatar";
@@ -142,8 +142,7 @@ function PreferencesSection({ onDone, onError }: { onDone: Done; onError: Fail }
 }
 
 function WorkspaceSection({ isAdmin, onDone, onError }: { isAdmin: boolean; onDone: Done; onError: Fail }) {
-  const { workspace, workspaces, setWorkspaceId } = useSession();
-  const [importing, setImporting] = useState(false);
+  const { workspace } = useSession();
   const toast = useToast();
   const [wsName, setWsName] = useState(workspace.name);
   const patchWs = useMutation({ mutationFn: (b: object) => api.patch(`/workspaces/${workspace.id}`, b), onSuccess: onDone("Espaço atualizado"), onError });
@@ -189,19 +188,11 @@ function WorkspaceSection({ isAdmin, onDone, onError }: { isAdmin: boolean; onDo
         </div>
       </section>
       <section className="card">
-        <SectionHead title="Exportar e importar">Exportar baixa um arquivo com projetos, tarefas, comentários, histórico e pessoas. Importar lê um arquivo desses, de outra instalação ou deste mesmo ambiente.</SectionHead>
-        <div className="row">
-          <button className="btn btn-line" disabled={exporting} onClick={exportWs}>
-            <Download size={16} aria-hidden /> {exporting ? "Exportando…" : "Exportar espaço"}
-          </button>
-          <button className="btn btn-line" aria-expanded={importing} onClick={() => setImporting((v) => !v)}>
-            <Upload size={16} aria-hidden /> Importar espaço
-          </button>
-        </div>
+        <SectionHead title="Exportar">Baixa um arquivo com projetos, tarefas, comentários, histórico e pessoas, para importar em outra instalação.</SectionHead>
+        <button className="btn btn-line" disabled={exporting} onClick={exportWs}>
+          <Download size={16} aria-hidden /> {exporting ? "Exportando…" : "Exportar espaço"}
+        </button>
       </section>
-      {importing && (
-        <ImportWorkspace targets={workspaces.filter((w) => w.role === "admin")} onDone={(id) => (setWorkspaceId(id), onDone("Espaço importado")())} onError={onError} />
-      )}
     </>
   );
 }
@@ -213,17 +204,16 @@ function PeopleSection({ isAdmin, canInvite, inviteRoles, onDone, onError }: { i
   const members = useQuery({ queryKey: ["ws", "members", workspace.id], queryFn: () => api.get<{ members: Member[] }>(`/workspaces/${workspace.id}/members`) });
   const invites = useQuery({
     queryKey: ["ws", "invites", workspace.id],
-    queryFn: () => api.get<{ invitations: { id: string; email: string | null; matricula: string | null; role: Role; expires_at: string }[] }>(`/workspaces/${workspace.id}/invitations`),
+    queryFn: () => api.get<{ invitations: { id: string; email: string; role: Role; expires_at: string }[] }>(`/workspaces/${workspace.id}/invitations`),
     enabled: canInvite,
   });
   const setRole = useMutation({ mutationFn: (v: { id: string; role: Role }) => api.patch(`/workspaces/${workspace.id}/members/${v.id}`, { role: v.role }), onSuccess: onDone("Papel atualizado"), onError });
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/workspaces/${workspace.id}/members/${id}`), onSuccess: onDone("Pessoa removida"), onError });
-  const [invBy, setInvBy] = useState<"email" | "matricula">("email");
   const [invEmail, setInvEmail] = useState("");
   const [invRole, setInvRole] = useState<Role>(inviteRoles.includes("member") ? "member" : inviteRoles[0]);
   const [link, setLink] = useState<string | null>(null);
   const invite = useMutation({
-    mutationFn: () => api.post<{ token: string }>(`/workspaces/${workspace.id}/invitations`, invBy === "email" ? { email: invEmail, role: invRole } : { matricula: invEmail, role: invRole }),
+    mutationFn: () => api.post<{ token: string }>(`/workspaces/${workspace.id}/invitations`, { email: invEmail, role: invRole }),
     onSuccess: (r) => {
       setLink(`${window.location.origin}/convite/${r.token}`);
       setInvEmail("");
@@ -242,14 +232,10 @@ function PeopleSection({ isAdmin, canInvite, inviteRoles, onDone, onError }: { i
     <>
       {canInvite && (
         <section className="card">
-          <SectionHead title="Convidar pessoa">O convite vale por 7 dias. Por e-mail, a pessoa recebe um link que só funciona para esse e-mail. Por matrícula, o convite aparece no sino de notificações dela, mesmo que ainda não tenha entrado no PROJETA.</SectionHead>
+          <SectionHead title="Convidar pessoa">A pessoa recebe um link que vale por 7 dias e só funciona para o e-mail convidado.</SectionHead>
           <form className="row" onSubmit={(e: FormEvent) => (e.preventDefault(), invite.mutate())}>
-            <select className="select" style={{ width: "auto" }} aria-label="Convidar por" value={invBy} onChange={(e) => (setInvBy(e.target.value as "email" | "matricula"), setInvEmail(""))}>
-              <option value="email">E-mail</option>
-              <option value="matricula">Matrícula</option>
-            </select>
-            <label className="sr-only" htmlFor="inv-email">{invBy === "email" ? "E-mail" : "Matrícula"}</label>
-            <input id="inv-email" className="input grow" type={invBy === "email" ? "email" : "text"} required maxLength={invBy === "email" ? undefined : 40} placeholder={invBy === "email" ? "email@pessoa.com" : "Matrícula (GIA)"} value={invEmail} onChange={(e) => setInvEmail(e.target.value)} />
+            <label className="sr-only" htmlFor="inv-email">E-mail</label>
+            <input id="inv-email" className="input grow" type="email" required placeholder="email@pessoa.com" value={invEmail} onChange={(e) => setInvEmail(e.target.value)} />
             <select className="select" style={{ width: "auto" }} aria-label="Papel do convidado" value={invRole} onChange={(e) => setInvRole(e.target.value as Role)}>
               {inviteRoles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
@@ -268,7 +254,7 @@ function PeopleSection({ isAdmin, canInvite, inviteRoles, onDone, onError }: { i
               <ul className="set-list">
                 {pending.map((i) => (
                   <li key={i.id} className="set-item">
-                    <span className="set-item-main"><strong>{i.email ?? `Matrícula ${i.matricula}`}</strong><span className="muted">expira em {new Date(i.expires_at).toLocaleDateString("pt-BR")}</span></span>
+                    <span className="set-item-main"><strong>{i.email}</strong><span className="muted">expira em {new Date(i.expires_at).toLocaleDateString("pt-BR")}</span></span>
                     <span className="badge">{ROLE_LABEL[i.role]}</span>
                     <button className="btn btn-ghost btn-sm" onClick={() => revoke.mutate(i.id)}>Revogar</button>
                   </li>

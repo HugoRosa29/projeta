@@ -147,8 +147,6 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   "project.folder_set": "mudou a pasta do projeto",
   "project.tap_saved": "salvou o Termo de Abertura",
   "project.tep_saved": "salvou o Termo de Encerramento",
-  "project.file_added": "enviou um arquivo ao projeto",
-  "project.file_removed": "excluiu um arquivo do projeto",
   "baseline.created": "salvou uma linha de base do cronograma",
   "baseline.deleted": "excluiu uma linha de base do cronograma",
   "risk.created": "registrou o risco",

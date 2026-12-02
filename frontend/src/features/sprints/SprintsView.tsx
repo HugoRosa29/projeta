@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, CalendarRange, CheckCircle2, GripVertical, Maximize2, Pencil, Play, Plus, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarRange, CheckCircle2, GripVertical, Pencil, Play, Plus, Trash2, Undo2 } from "lucide-react";
 import { useState, type DragEvent } from "react";
 import { Empty, ErrorBox, Loading, useToast } from "../../components/ui";
 import {
@@ -18,7 +18,7 @@ import { STATUS_LABEL, fmtDate, type Task } from "../../domain/types";
 import { api } from "../../services/api";
 import { useInvalidateWork, useUpdateTask } from "../tasks/hooks";
 import { TaskTags } from "../tasks/TaskParts";
-import { CloseSprintDialog, SprintDetailsDialog, SprintDialog } from "./SprintDialogs";
+import { CloseSprintDialog, SprintDialog } from "./SprintDialogs";
 import { useSprints } from "./hooks";
 
 
@@ -43,7 +43,6 @@ export function SprintsView({ projectId, tasks, onOpen }: { projectId: string; t
   const invalidate = useInvalidateWork();
   const [editing, setEditing] = useState<Sprint | "new" | null>(null);
   const [closing, setClosing] = useState<Sprint | null>(null);
-  const [viewing, setViewing] = useState<Sprint | null>(null);
   const [over, setOver] = useState<string | null>(null);
 
   const start = useMutation({
@@ -174,8 +173,8 @@ export function SprintsView({ projectId, tasks, onOpen }: { projectId: string; t
           {closed.length > 0 && (
             <details className="sprint-history">
               <summary>Sprints encerradas ({closed.length})</summary>
-              <div className="sprint-history-list">
-                {closed.map((s) => <SprintReport key={s.id} sprint={s} onExpand={() => setViewing(s)} />)}
+              <div className="grid">
+                {closed.map((s) => <SprintReport key={s.id} sprint={s} />)}
               </div>
             </details>
           )}
@@ -186,7 +185,6 @@ export function SprintsView({ projectId, tasks, onOpen }: { projectId: string; t
       {closing && (
         <CloseSprintDialog sprint={closing} next={open.find((s) => s.status === "planned")} tasks={tasks} onClose={() => setClosing(null)} />
       )}
-      {viewing && <SprintDetailsDialog sprint={viewing} tasks={tasks} onOpen={onOpen} onClose={() => setViewing(null)} />}
     </>
   );
 }
@@ -322,36 +320,29 @@ function SprintCard({ sprint: s, tasks, canWrite, canManage, over, zone, drag, o
   );
 }
 
-/** Resumo de uma sprint encerrada no histórico. A coluna é estreita: o cartão mostra só entrega,
- * datas e meta; a tabela completa e as listas ficam no relatório ampliado ("Ver detalhes"). */
-export function SprintReport({ sprint: s, onExpand }: { sprint: Sprint; onExpand?: () => void }) {
+export function SprintReport({ sprint: s }: { sprint: Sprint }) {
   const sum = s.summary;
   if (!sum) return null;
   const { pct, scope } = deliveryOf(sum);
-  const pending = sum.carried.items.length;
   return (
     <section className="card sprint-report" aria-label={`Relatório da ${s.name}`}>
-      <div className="sprint-report-head">
+      <div className="card-head">
         <h3>{s.name}</h3>
         <span className="okr-pct">{pct}%</span>
       </div>
-      <p className="task-meta">
-        <CalendarRange size={14} aria-hidden /> {fmtDate(s.start_date)} a {fmtDate(s.end_date)}
-        {sum.planned_end !== s.end_date && <span className="muted"> (previsto: {fmtDate(sum.planned_end)})</span>}
-      </p>
-      <div className="okr-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Entrega: ${pct}%`}>
-        <span className="okr-bar-fill" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="sprint-report-stats">
-        <span><strong>{sum.done.tasks}</strong> de {scope} concluídas</span>
-        {sum.done.minutes > 0 && <span><strong>{fmtHours(sum.done.minutes)}</strong> entregues</span>}
-        {pending > 0 && <span><strong>{pending}</strong> {sum.carried.to ? "foram adiante" : "voltaram ao backlog"}</span>}
-      </p>
-      {sum.goal && <p className="sprint-report-goal" title={sum.goal}><strong>Meta:</strong> {sum.goal}</p>}
-      {onExpand && (
-        <button className="btn btn-line btn-sm" onClick={onExpand} aria-label={`Ver detalhes da ${s.name}`}>
-          <Maximize2 size={15} aria-hidden /> Ver detalhes
-        </button>
+      <p className="task-meta">{fmtDate(s.start_date)} a {fmtDate(s.end_date)}{sum.planned_end !== s.end_date && <> (previsto: {fmtDate(sum.planned_end)})</>}</p>
+      {sum.goal && <p className="sprint-goal"><strong>Meta:</strong> {sum.goal}</p>}
+      <dl className="sprint-numbers">
+        <div><dt>Comprometidas no início</dt><dd>{sum.committed.tasks}</dd></div>
+        <div><dt>Entraram no meio</dt><dd>{sum.added.tasks}</dd></div>
+        <div><dt>Retiradas</dt><dd>{sum.removed}</dd></div>
+        <div><dt>Concluídas</dt><dd>{sum.done.tasks} de {scope}</dd></div>
+        {sum.done.minutes > 0 && <div><dt>Horas entregues</dt><dd>{fmtHours(sum.done.minutes)}</dd></div>}
+      </dl>
+      {sum.carried.items.length > 0 && (
+        <p className="muted">
+          {sum.carried.items.length} não concluída(s) {sum.carried.to ? `foram para a ${sum.carried.to}` : "voltaram ao backlog"}: {sum.carried.items.map((i) => i.title).join(", ")}.
+        </p>
       )}
     </section>
   );

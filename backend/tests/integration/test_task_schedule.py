@@ -2,6 +2,7 @@
 
 import pytest
 
+from projeta import db
 from projeta.db import uow
 from projeta.errors import BadRequestError, ForbiddenError
 from projeta.work import tasks
@@ -143,7 +144,7 @@ def test_mudar_prazo_da_anterior_move_a_cadeia_inteira(setup):
         tasks.update_task(ctx, a["id"], {"due_date": "2026-12-02"}, a["version"])
         assert _dates(ctx, b["id"]) == ("2026-12-03", "2026-12-07")
         kinds = ctx.all(
-            "SELECT kind, data->>'$.after' AS after FROM activity WHERE task_id=%s ORDER BY created_at",
+            "SELECT kind, data->>'after' AS after FROM activity WHERE task_id=%s ORDER BY created_at",
             (b["id"],),
         )
         assert {"kind": "task.rescheduled", "after": "A"} in kinds
@@ -202,3 +203,27 @@ def test_minhas_tarefas_mostram_o_que_aguardam_e_quantas_esperam(setup):
         {"id": a["id"], "title": "Contratar", "status": "todo", "due_date": "2026-12-05"}
     ]
     assert rows["Contratar"]["blocking_count"] == 1 and rows["Contratar"]["waiting_on"] == []
+
+
+def test_migracao_encadeia_dependencias_antigas(setup):
+    """Dependências gravadas antes da regra (ex.: EAP aplicada antes) ganham as datas encadeadas."""
+    s = setup
+    sql = (db.MIGRATIONS_DIR / "022_chain_existing_dependencies.sql").read_text(encoding="utf-8")
+    with uow(s["membro"]["id"]) as ctx:
+        a = tasks.create_task(ctx, s["ws"], s["pid"], {"title": "A", "due_date": "2026-12-05"})
+        b = tasks.create_task(
+            ctx,
+            s["ws"],
+            s["pid"],
+            {"title": "B", "start_date": "2026-12-01", "due_date": "2026-12-03"},
+        )
+        c = tasks.create_task(ctx, s["ws"], s["pid"], {"title": "C", "due_date": "2026-12-04"})
+        # Como era antes: a ligação existe, as datas não seguem.
+        ctx.run(
+            "INSERT INTO task_dependencies(task_id, depends_on_id) VALUES (%s,%s), (%s,%s)",
+            (b["id"], a["id"], c["id"], b["id"]),
+        )
+        ctx.run(sql)
+        assert _dates(ctx, b["id"]) == ("2026-12-06", "2026-12-08")  # mantém 2 dias
+        assert _dates(ctx, c["id"]) == ("2026-12-09", "2026-12-09")  # sem início: não inverte
+        assert _dates(ctx, a["id"]) == (None, "2026-12-05")

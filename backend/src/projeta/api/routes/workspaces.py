@@ -77,7 +77,7 @@ def invitations(workspace_id: str, user: dict = Depends(current_user)) -> dict:
 @router.post("/workspaces/{workspace_id}/invitations", status_code=201)
 def invite(workspace_id: str, body: InviteIn, user: dict = Depends(current_user)) -> dict:
     with uow(user["id"]) as ctx:
-        return svc.create_invitation(ctx, workspace_id, body.email, body.role, body.matricula)
+        return svc.create_invitation(ctx, workspace_id, body.email, body.role)
 
 
 @router.delete("/workspaces/{workspace_id}/invitations/{invitation_id}", status_code=204)

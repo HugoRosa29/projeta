@@ -19,7 +19,7 @@ O que é o produto e como rodar: [README.md](README.md). Decisões de arquitetur
 | Comando | O que faz |
 | --- | --- |
 | `make setup` | venv + dependências do backend, `npm ci` no frontend, cria `backend/.env` |
-| `make db` | sobe o MySQL de desenvolvimento (Docker) |
+| `make db` | sobe o PostgreSQL de desenvolvimento (Docker) |
 | `make migrate` / `make seed` | aplica migrações / cria dados fictícios de demonstração |
 | `make run` | API em <http://127.0.0.1:8000> |
 | `make front` | frontend em <http://localhost:5173> |
@@ -31,7 +31,7 @@ Ao relatar que algo está pronto, relate o que `make check` disse — não flags
 ## 3. Onde as coisas vivem
 
 ```text
-backend/            serviço Python (FastAPI + MySQL) — pyproject, .env, var/, migrations/
+backend/            serviço Python (FastAPI + PostgreSQL) — pyproject, .env, var/, migrations/
   src/projeta/
     settings.py errors.py db.py
     identity/         sessões, espaços, convites, papéis, política de acesso

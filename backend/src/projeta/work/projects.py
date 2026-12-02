@@ -1,4 +1,6 @@
-from ..db import Ctx, Jsonb
+from psycopg.types.json import Jsonb
+
+from ..db import Ctx
 from ..errors import BadRequestError, ForbiddenError
 from ..identity.access import (
     IN_WORKSPACE_OR_RECEIVED,
@@ -11,7 +13,6 @@ from ..identity.access import (
 from ..identity.policy import assert_can
 from . import baselines
 from .activity import log_activity
-from .folders import FOLDER_IN_WORKSPACE
 from .formal import PHASES
 
 # Campos de texto curto da ficha do projeto: limite em caracteres e rótulo para a mensagem de erro.
@@ -135,9 +136,10 @@ def list_projects(ctx: Ctx, workspace_id: str, include_archived: bool = False) -
         f"""SELECT p.id, p.workspace_id, p.name, p.description, p.status, p.created_at,
           p.phase, p.approach, p.sei_process, p.summary, p.responsible, p.requester, p.external_ref,
           p.attributes, p.progress,
-          {FOLDER_IN_WORKSPACE},
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id) AS task_count,
-          (SELECT count(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'done') AS done_count,
+          -- Pasta só vale no espaço dono: quem recebeu pelo organograma não vê a organização alheia.
+          CASE WHEN p.workspace_id = %(ws)s THEN p.folder_id::text END AS folder_id,
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id) AS task_count,
+          (SELECT count(*)::int FROM tasks t WHERE t.project_id = p.id AND t.status = 'done') AS done_count,
           (SELECT max(a.created_at) FROM activity a WHERE a.project_id = p.id) AS last_activity,
           (SELECT c.updated_at FROM project_covers c WHERE c.project_id = p.id) AS cover_version,
           {SHARED_FROM}
@@ -158,7 +160,7 @@ def get_project(ctx: Ctx, project_id: str) -> dict:
         (a.project["workspace_id"], project_id),
     )
     stats = ctx.all(
-        "SELECT status, count(*) AS n FROM tasks WHERE project_id = %s GROUP BY status",
+        "SELECT status, count(*)::int AS n FROM tasks WHERE project_id = %s GROUP BY status",
         (project_id,),
     )
     activity = ctx.all(
@@ -231,8 +233,8 @@ def update_project(
              status = COALESCE(%(status)s, status),
              phase = COALESCE(%(phase)s, phase),
              approach = COALESCE(%(approach)s, approach),
-             sei_process = CASE WHEN %(sei)s IS NULL THEN sei_process
-                                ELSE NULLIF(%(sei)s, '') END,
+             sei_process = CASE WHEN %(sei)s::text IS NULL THEN sei_process
+                                ELSE NULLIF(%(sei)s::text, '') END,
              summary = COALESCE(%(summary)s, summary),
              responsible = COALESCE(%(responsible)s, responsible),
              requester = COALESCE(%(requester)s, requester),
@@ -240,7 +242,7 @@ def update_project(
              attributes = COALESCE(%(attributes)s, attributes),
              progress = CASE WHEN %(clear_progress)s THEN NULL
                              ELSE COALESCE(%(progress)s, progress) END,
-             updated_at = UTC_TIMESTAMP(6)
+             updated_at = now()
            WHERE id = %(id)s RETURNING *""",
         {
             **d,
@@ -293,7 +295,7 @@ def add_project_member(ctx: Ctx, project_id: str, user_id: str) -> None:
     ):
         raise BadRequestError("A pessoa precisa ser membro do espaço")
     ctx.run(
-        "INSERT INTO project_members(project_id,user_id) VALUES (%s,%s) ON DUPLICATE KEY UPDATE project_members.project_id = project_members.project_id",
+        "INSERT INTO project_members(project_id,user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
         (project_id, user_id),
     )
     log_activity(

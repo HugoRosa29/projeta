@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from ..db import Ctx, Jsonb
+from ..db import Ctx
 from ..errors import BadRequestError, ConflictError, ForbiddenError
 from ..identity.access import is_uuid, project_access
 from .activity import log_activity
@@ -69,10 +69,10 @@ EDITABLE = (
 # Mudar a avaliação ou a situação conta como revisão do risco.
 _REVIEW_FIELDS = ("probability", "impact", "status")
 
-_SELECT = """SELECT CAST(r.id AS CHAR) AS id, r.number, r.kind, r.title, r.cause, r.effect, r.category,
+_SELECT = """SELECT r.id::text AS id, r.number, r.kind, r.title, r.cause, r.effect, r.category,
        r.probability, r.impact, r.score, r.affects, r.strategy, r.response, r.contingency,
-       r.trigger_signal, CAST(r.owner_id AS CHAR) AS owner_id, u.name AS owner_name,
-       CAST(r.response_due AS CHAR) AS response_due, r.status, r.reviewed_at, r.version,
+       r.trigger_signal, r.owner_id::text AS owner_id, u.name AS owner_name,
+       r.response_due::text AS response_due, r.status, r.reviewed_at, r.version,
        r.created_at, r.updated_at
      FROM project_risks r LEFT JOIN users u ON u.id = r.owner_id"""
 
@@ -96,7 +96,9 @@ def create_risk(ctx: Ctx, project_id: str, fields: dict) -> dict:
             "Informe o evento de risco, a probabilidade e o impacto para registrar o risco."
         )
     _validate(ctx, project_id, f)
-    stats = ctx.one("SELECT count(*) AS n FROM project_risks WHERE project_id = %s", (project_id,))
+    stats = ctx.one(
+        "SELECT count(*)::int AS n FROM project_risks WHERE project_id = %s", (project_id,)
+    )
     assert stats
     if stats["n"] >= MAX_RISKS:
         raise BadRequestError(
@@ -112,8 +114,8 @@ def create_risk(ctx: Ctx, project_id: str, fields: dict) -> dict:
     cols = ["project_id", "number", "created_by", *f]
     row = ctx.one(
         f"INSERT INTO project_risks({', '.join(cols)}) "
-        f"VALUES ({', '.join(['%s'] * len(cols))}) RETURNING CAST(id AS CHAR) AS id",
-        (project_id, seq["n"], ctx.user_id, *(_db(k, v) for k, v in f.items())),
+        f"VALUES ({', '.join(['%s'] * len(cols))}) RETURNING id::text AS id",
+        (project_id, seq["n"], ctx.user_id, *f.values()),
     )
     assert row
     risk = _find(ctx, project_id, row["id"])
@@ -153,11 +155,11 @@ def update_risk(
         return current
     sets = [f"{k} = %({k})s" for k in changed]
     if review:
-        sets.append("reviewed_at = UTC_TIMESTAMP(6)")
+        sets.append("reviewed_at = now()")
     ctx.run(
-        f"UPDATE project_risks SET {', '.join(sets)}, version = version + 1, updated_at = UTC_TIMESTAMP(6) "
+        f"UPDATE project_risks SET {', '.join(sets)}, version = version + 1, updated_at = now() "
         "WHERE id = %(_id)s",
-        {**{k: _db(k, v) for k, v in changed.items()}, "_id": risk_id},
+        {**changed, "_id": risk_id},
     )
     risk = _find(ctx, project_id, risk_id)
     extra = {}
@@ -202,11 +204,6 @@ def _pick(fields: dict) -> dict:
             )
         f["affects"] = [o for o in OBJECTIVES if o in chosen]
     return f
-
-
-def _db(column: str, value):
-    """Valor pronto para o banco: `affects` é uma lista JSON."""
-    return Jsonb(value or []) if column == "affects" else value
 
 
 def _validate(ctx: Ctx, project_id: str, r: dict, only: dict | None = None) -> None:

@@ -41,8 +41,7 @@ class TimezoneIn(BaseModel):
 
 
 class InviteIn(BaseModel):
-    email: str | None = None
-    matricula: str | None = Field(default=None, max_length=40)
+    email: str
     role: RoleName = "member"
 
 
@@ -147,8 +146,6 @@ class PhaseOrderIn(BaseModel):
 class ProjectFolderIn(BaseModel):
     # Nulo tira o projeto da pasta.
     folder_id: str | None = None
-    # De quem é a organização: o espaço que está organizando (omitido = o dono do projeto).
-    workspace_id: str | None = None
 
 
 class MemberIn(BaseModel):

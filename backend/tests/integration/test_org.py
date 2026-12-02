@@ -1,10 +1,12 @@
 """Organograma: espaço da lotação = unidade; projetos sobem um nível por vez, sempre só leitura."""
 
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from helpers import NOBODY, make_project, make_team, make_user
+from projeta import db
 from projeta.db import uow
 from projeta.errors import BadRequestError, ForbiddenError
 from projeta.identity import auth, workspaces
@@ -19,6 +21,9 @@ HEADS = {
     "COINT": "Luiz Cláudio de Freitas",
     "GEPES": "Juracir Santos Júnior",
 }
+
+
+MIGRATIONS = Path(__file__).resolve().parents[2] / "migrations"
 
 
 def _unit_ws(user: dict) -> str:
@@ -208,6 +213,20 @@ def test_lotacao_sem_sigla_conhecida_fica_fora_da_organizacao():
         assert org.org_view(ctx, _unit_ws(a))["unit"] is None
 
 
+def test_migracao_vincula_quem_ja_tinha_conta_sem_novo_login():
+    lotado = make_user("dirau2", allotment="DIRAU")
+    ws = _unit_ws(lotado)
+    titular = make_user("dirau1", allotment="DIRAU", full_name=HEADS["DIRAU"])
+    # Simula a conta de antes da correção: lotada na DIRAU, mas fora do espaço oficial.
+    with uow(NOBODY) as ctx:
+        ctx.run("DELETE FROM workspace_members WHERE workspace_id = %s", (ws,))
+    sql = (MIGRATIONS / "023_link_existing_users_to_unit.sql").read_text(encoding="utf-8")
+    with db.transaction() as conn:
+        conn.execute(sql)
+    assert _role(lotado, ws) == "manager"
+    assert _role(titular, ws) == "admin"
+
+
 def test_membro_de_outro_espaco_nao_le_a_organizacao(org_tree):
     with uow(org_tree["coint"]["id"]) as ctx, pytest.raises(ForbiddenError):
         org.org_view(ctx, org_tree["ws_disid"])
@@ -259,6 +278,31 @@ def test_titular_ganha_o_espaco_da_unidade_mesmo_sem_ninguem_lotado_nela():
     assert ws and _role(titular, ws) == "admin"
     lotado = make_user("dirau2", allotment="DIRAU - DIRAU - DIVISÃO DE INFRAESTRUT")
     assert _unit_ws(lotado) == ws and _role(lotado, ws) == "manager"
+
+
+def _run_migration(name: str) -> None:
+    with db.transaction() as conn:
+        conn.execute((MIGRATIONS / name).read_text(encoding="utf-8"))
+
+
+def test_migracao_cria_o_espaco_da_unidade_para_titular_que_ja_tinha_conta():
+    titular = make_user("dirau1", full_name=HEADS["DIRAU"])
+    # Estado de antes da correção: titular com conta e nenhum espaço oficial da DIRAU.
+    with uow(NOBODY) as ctx:
+        ctx.run("DELETE FROM workspaces WHERE org_unit = 'DIRAU'")
+    assert _official("DIRAU") is None
+    _run_migration("024_unit_heads_get_official_space.sql")
+    ws = _official("DIRAU")
+    assert ws and _role(titular, ws) == "admin"
+
+
+def test_migracao_adota_espaco_comum_antigo_da_lotacao_como_oficial():
+    lotado = make_user("dirau2", allotment="DIRAU - DIRAU - DIVISÃO DE INFRAESTRUT")
+    antigo = _unit_ws(lotado)
+    with uow(NOBODY) as ctx:
+        ctx.run("UPDATE workspaces SET org_unit = NULL WHERE id = %s", (antigo,))
+    _run_migration("024_unit_heads_get_official_space.sql")
+    assert _official("DIRAU") == antigo
 
 
 def test_titular_rebaixado_volta_a_gestor_na_proxima_entrada():
