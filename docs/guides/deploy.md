@@ -70,7 +70,9 @@ Este guia descreve a configuração; o deploy em si, backups e restauração do 
 Serve, por exemplo, para trazer um espaço do ambiente local para a produção.
 
 1. Na instalação de origem, abra **Configurações** no espaço e clique em **Exportar espaço**. Só o Gestor exporta. O arquivo `.json` leva:
-   - projetos, com capa, TAP/TEP, notas semanais e campos livres;
+   - projetos, com capa, TAP/TEP, notas semanais, campos livres, sprints, pasta e registro de riscos;
+   - pastas de projetos;
+   - OKRs: objetivos, resultados-chave e histórico de check-ins;
    - tarefas, subtarefas e dependências;
    - comentários e histórico;
    - pessoas, identificadas pela matrícula.

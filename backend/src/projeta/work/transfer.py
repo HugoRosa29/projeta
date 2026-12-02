@@ -27,7 +27,7 @@ from ..errors import BadRequestError
 from ..identity.access import is_uuid, membership
 from ..identity.policy import CONFIGURABLE_ROLES, PERMISSIONS, ROLES, assert_can
 from ..identity.workspaces import create_team_workspace
-from . import baselines, covers, phases
+from . import baselines, covers, folders, okrs, phases, risks
 from . import comments as comments_svc
 from .activity import log_activity
 from .formal import PHASES, TAP_FIELDS, TEP_FIELDS
@@ -93,6 +93,75 @@ class TermX(_M):
         return v
 
 
+class RiskX(_M):
+    number: int = Field(ge=1)
+    kind: Literal["threat", "opportunity"] = "threat"
+    title: str = Field(min_length=1, max_length=risks.TITLE_MAX)
+    cause: str = Field(default="", max_length=1000)
+    effect: str = Field(default="", max_length=1000)
+    category: Literal["technical", "management", "commercial", "external"] = "technical"
+    probability: int = Field(ge=1, le=5)
+    impact: int = Field(ge=1, le=5)
+    affects: list[Literal["schedule", "cost", "scope", "quality"]] = Field(
+        default_factory=list, max_length=4
+    )
+    strategy: str | None = Field(default=None, max_length=20)
+    response: str = Field(default="", max_length=2000)
+    contingency: str = Field(default="", max_length=2000)
+    trigger_signal: str = Field(default="", max_length=500)
+    owner: Ref | None = None
+    response_due: date | None = None
+    status: Literal["open", "responding", "occurred", "closed"] = "open"
+    reviewed_at: datetime | None = None
+    version: int = Field(default=1, ge=1)
+    created_by: Ref | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class FolderX(_M):
+    ref: Ref = Field(max_length=64)
+    name: str = Field(min_length=1, max_length=folders.NAME_MAX)
+    position: int = Field(default=0, ge=0)
+
+
+class CheckinX(_M):
+    author: Ref | None = None
+    value: float
+    progress: int = Field(ge=0, le=100)
+    confidence: Literal["on_track", "at_risk", "off_track"]
+    note: str = Field(default="", max_length=okrs.NOTE_MAX)
+    created_at: datetime | None = None
+
+
+class KeyResultX(_M):
+    title: str = Field(min_length=1, max_length=okrs.TITLE_MAX)
+    owner: Ref | None = None
+    kind: Literal["number", "project"] = "number"
+    start_value: float = 0
+    target_value: float = 100
+    current_value: float = 0
+    unit: str = Field(default="", max_length=okrs.UNIT_MAX)
+    project: Ref | None = None  # só vale para kind = "project"
+    confidence: Literal["on_track", "at_risk", "off_track"] = "on_track"
+    last_checkin_at: datetime | None = None
+    position: int = Field(default=0, ge=0)
+    cost: float | None = Field(default=None, ge=0, le=okrs.COST_MAX)
+    checkins: list[CheckinX] = Field(default_factory=list, max_length=_MAX_ITEMS)
+
+
+class ObjectiveX(_M):
+    period: str = Field(pattern=r"^[0-9]{4}-T[1-4]$")
+    title: str = Field(min_length=1, max_length=okrs.TITLE_MAX)
+    description: str = Field(default="", max_length=10_000)
+    owner: Ref | None = None
+    position: int = Field(default=0, ge=0)
+    created_by: Ref | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    key_results: list[KeyResultX] = Field(default_factory=list, max_length=200)
+
+
 class ProjectX(_M):
     ref: Ref = Field(max_length=64)
     name: str = Field(min_length=1, max_length=200)
@@ -116,6 +185,9 @@ class ProjectX(_M):
     status_notes: list[NoteX] = Field(default_factory=list, max_length=_MAX_ITEMS)
     terms: list[TermX] = Field(default_factory=list, max_length=2)
     sprints: list[SprintX] = Field(default_factory=list, max_length=5000)
+    folder: Ref | None = None
+    risks: list[RiskX] = Field(default_factory=list, max_length=risks.MAX_RISKS)
+    last_risk_number: int = Field(default=0, ge=0)
 
 
 class SprintX(_M):
@@ -188,6 +260,8 @@ class ExportFile(_M):
     workspace: WorkspaceX
     people: list[PersonX] = Field(default_factory=list, max_length=5000)
     projects: list[ProjectX] = Field(default_factory=list, max_length=5000)
+    folders: list[FolderX] = Field(default_factory=list, max_length=100)
+    objectives: list[ObjectiveX] = Field(default_factory=list, max_length=1000)
     tasks: list[TaskX] = Field(default_factory=list, max_length=_MAX_ITEMS)
     activity: list[ActivityX] = Field(default_factory=list, max_length=200_000)
 
@@ -229,6 +303,18 @@ def export_workspace(ctx: Ctx, workspace_id: str) -> dict:
         person(m["user_id"])
         people[str(m["user_id"])]["role"] = m["role"]
 
+    folders_out: list[dict] = []
+    fref: dict[str, Ref] = {}
+    for f in ctx.all(
+        "SELECT id, name, position FROM project_folders WHERE workspace_id=%s "
+        "ORDER BY position, lower(name)",
+        (workspace_id,),
+    ):
+        fref[str(f["id"])] = f"f{len(fref) + 1}"
+        folders_out.append(
+            {"ref": fref[str(f["id"])], "name": f["name"], "position": f["position"]}
+        )
+
     projects_out: list[dict] = []
     pref: dict[str, Ref] = {}
     sref: dict[str, Ref] = {}
@@ -261,6 +347,41 @@ def export_workspace(ctx: Ctx, workspace_id: str) -> dict:
                 "created_by": person(p["created_by"]),
                 "created_at": _iso(p["created_at"]),
                 "updated_at": _iso(p["updated_at"]),
+                "folder": fref.get(str(p["folder_id"])) if p["folder_id"] else None,
+                "last_risk_number": p["last_risk_number"],
+                "risks": [
+                    {
+                        **{
+                            k: r[k]
+                            for k in (
+                                "number",
+                                "kind",
+                                "title",
+                                "cause",
+                                "effect",
+                                "category",
+                                "probability",
+                                "impact",
+                                "affects",
+                                "strategy",
+                                "response",
+                                "contingency",
+                                "trigger_signal",
+                                "status",
+                                "version",
+                            )
+                        },
+                        "owner": person(r["owner_id"]),
+                        "created_by": person(r["created_by"]),
+                        "response_due": _iso(r["response_due"]),
+                        "reviewed_at": _iso(r["reviewed_at"]),
+                        "created_at": _iso(r["created_at"]),
+                        "updated_at": _iso(r["updated_at"]),
+                    }
+                    for r in ctx.all(
+                        "SELECT * FROM project_risks WHERE project_id=%s ORDER BY number", (pid,)
+                    )
+                ],
                 "members": [
                     {"person": person(m["user_id"]), "roles": m["roles"] or []}
                     for m in ctx.all(
@@ -328,6 +449,63 @@ def export_workspace(ctx: Ctx, workspace_id: str) -> dict:
                         "SELECT * FROM sprints WHERE project_id=%s ORDER BY number", (pid,)
                     )
                 ],
+            }
+        )
+
+    def num(v: Any) -> float | None:  # numeric volta como Decimal, que o JSON não aceita
+        return None if v is None else float(v)
+
+    objectives_out: list[dict] = []
+    for o in ctx.all(
+        "SELECT * FROM objectives WHERE workspace_id=%s ORDER BY period, position, created_at",
+        (workspace_id,),
+    ):
+        krs = []
+        for k in ctx.all(
+            "SELECT * FROM key_results WHERE objective_id=%s ORDER BY position, created_at",
+            (o["id"],),
+        ):
+            krs.append(
+                {
+                    "title": k["title"],
+                    "owner": person(k["owner_id"]),
+                    "kind": k["kind"],
+                    "start_value": num(k["start_value"]),
+                    "target_value": num(k["target_value"]),
+                    "current_value": num(k["current_value"]),
+                    "unit": k["unit"],
+                    "project": pref.get(str(k["project_id"])) if k["project_id"] else None,
+                    "confidence": k["confidence"],
+                    "last_checkin_at": _iso(k["last_checkin_at"]),
+                    "position": k["position"],
+                    "cost": num(k["cost"]),
+                    "checkins": [
+                        {
+                            "author": person(c["author_id"]),
+                            "value": num(c["value"]),
+                            "progress": c["progress"],
+                            "confidence": c["confidence"],
+                            "note": c["note"],
+                            "created_at": _iso(c["created_at"]),
+                        }
+                        for c in ctx.all(
+                            "SELECT * FROM okr_checkins WHERE key_result_id=%s ORDER BY created_at",
+                            (k["id"],),
+                        )
+                    ],
+                }
+            )
+        objectives_out.append(
+            {
+                "period": o["period"],
+                "title": o["title"],
+                "description": o["description"],
+                "owner": person(o["owner_id"]),
+                "position": o["position"],
+                "created_by": person(o["created_by"]),
+                "created_at": _iso(o["created_at"]),
+                "updated_at": _iso(o["updated_at"]),
+                "key_results": krs,
             }
         )
 
@@ -427,6 +605,8 @@ def export_workspace(ctx: Ctx, workspace_id: str) -> dict:
         },
         "people": list(people.values()),
         "projects": projects_out,
+        "folders": folders_out,
+        "objectives": objectives_out,
         "tasks": tasks_out,
         "activity": activity_out,
     }
@@ -518,6 +698,32 @@ def _check_refs(f: ExportFile) -> None:
                 raise BadRequestError("Arquivo inválido: subtarefa fora da regra de um nível.")
         if t.sprint is not None and (t.project is None or sprint_of.get(t.sprint) != t.project):
             raise BadRequestError("Arquivo inválido: tarefa em sprint de outro projeto.")
+    folder_refs = {x.ref for x in f.folders}
+    if len(folder_refs) != len(f.folders) or len({x.name.lower() for x in f.folders}) != len(
+        f.folders
+    ):
+        raise BadRequestError("Arquivo inválido: pastas repetidas. Gere a exportação de novo.")
+    for p in f.projects:
+        need(p.folder, folder_refs, "pasta")
+        if len({r.number for r in p.risks}) != len(p.risks):
+            raise BadRequestError("Arquivo inválido: riscos com o mesmo número no projeto.")
+        for r in p.risks:
+            need(r.owner, people, "pessoa")
+            need(r.created_by, people, "pessoa")
+            if r.strategy is not None and r.strategy not in risks.STRATEGIES[r.kind]:
+                raise BadRequestError("Arquivo inválido: estratégia de risco incompatível.")
+    for o in f.objectives:
+        need(o.owner, people, "pessoa")
+        need(o.created_by, people, "pessoa")
+        for k in o.key_results:
+            need(k.owner, people, "pessoa")
+            need(k.project, projs, "projeto")
+            if k.kind == "project" and k.project is None:
+                raise BadRequestError("Arquivo inválido: resultado-chave de projeto sem projeto.")
+            if k.kind == "number" and k.start_value == k.target_value:
+                raise BadRequestError("Arquivo inválido: meta igual ao valor de partida.")
+            for c in k.checkins:
+                need(c.author, people, "pessoa")
     for a in f.activity:
         need(a.project, projs, "projeto")
         need(a.task, tasks, "tarefa")
@@ -583,6 +789,10 @@ def import_workspace(
         "workspace_id": ws,
         "projects": 0,
         "sprints": 0,
+        "folders": 0,
+        "objectives": 0,
+        "key_results": 0,
+        "risks": 0,
         "tasks": 0,
         "comments": 0,
         "activity": 0,
@@ -628,6 +838,24 @@ def import_workspace(
     def when(v: datetime | None) -> datetime:
         return v or datetime.now(UTC)
 
+    # Pastas: nome já existente no destino é reaproveitado (o nome é único por espaço).
+    fid: dict[Ref, str] = {}
+    for fo in f.folders:
+        name = " ".join(fo.name.split())
+        row = ctx.one(
+            "SELECT id FROM project_folders WHERE workspace_id=%s AND lower(name)=lower(%s)",
+            (ws, name),
+        )
+        if not row:
+            row = ctx.one(
+                "INSERT INTO project_folders(workspace_id, name, position, created_by) "
+                "VALUES (%s,%s,%s,%s) RETURNING id",
+                (ws, name, fo.position, ctx.user_id),
+            )
+            summary["folders"] += 1
+        assert row
+        fid[fo.ref] = str(row["id"])
+
     # Projetos
     pid: dict[Ref, str] = {}
     sid: dict[Ref, tuple[str, SprintX]] = {}
@@ -661,6 +889,30 @@ def import_workspace(
         assert row
         pid[p.ref] = str(row["id"])
         summary["projects"] += 1
+        if p.folder:
+            ctx.run("UPDATE projects SET folder_id=%s WHERE id=%s", (fid[p.folder], pid[p.ref]))
+        for r in p.risks:
+            ctx.run(
+                "INSERT INTO project_risks(project_id, number, kind, title, cause, effect, "
+                "category, probability, impact, affects, strategy, response, contingency, "
+                "trigger_signal, owner_id, response_due, status, reviewed_at, version, "
+                "created_by, created_at, updated_at) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    pid[p.ref], r.number, r.kind, r.title.strip(), r.cause, r.effect, r.category,
+                    r.probability, r.impact, list(r.affects), r.strategy, r.response,
+                    r.contingency, r.trigger_signal, who(r.owner), r.response_due, r.status,
+                    when(r.reviewed_at or r.updated_at or r.created_at), r.version,
+                    author(r.created_by), when(r.created_at), when(r.updated_at or r.created_at),
+                ),
+            )  # fmt: skip
+            summary["risks"] += 1
+        if p.risks or p.last_risk_number:
+            # O código de risco não é reaproveitado: o contador nunca fica atrás do maior número.
+            ctx.run(
+                "UPDATE projects SET last_risk_number=%s WHERE id=%s",
+                (max([p.last_risk_number, *(r.number for r in p.risks)]), pid[p.ref]),
+            )
         if team:
             members = [(who(m.person), m) for m in p.members]
             for user_id, m in members:
@@ -835,6 +1087,54 @@ def import_workspace(
                 "ON CONFLICT DO NOTHING",
                 (tid[t.ref], tid[d]),
             )
+
+    # OKRs: o responsável só é mantido se for membro do espaço de destino.
+    def owner_of(ref: Ref | None) -> str | None:
+        u = who(ref)
+        if u and ctx.one(
+            "SELECT 1 AS x FROM workspace_members WHERE workspace_id=%s AND user_id=%s", (ws, u)
+        ):
+            return u
+        return None
+
+    for o in f.objectives:
+        row = ctx.one(
+            "INSERT INTO objectives(workspace_id, period, title, description, owner_id, position, "
+            "created_by, created_at, updated_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+            (
+                ws, o.period, o.title.strip(), o.description, owner_of(o.owner), o.position,
+                author(o.created_by), when(o.created_at), when(o.updated_at or o.created_at),
+            ),
+        )  # fmt: skip
+        assert row
+        summary["objectives"] += 1
+        for k in o.key_results:
+            last = k.last_checkin_at or max(
+                (c.created_at for c in k.checkins if c.created_at), default=None
+            )
+            kr = ctx.one(
+                "INSERT INTO key_results(objective_id, title, owner_id, kind, start_value, "
+                "target_value, current_value, unit, project_id, confidence, last_checkin_at, "
+                "position, cost) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                (
+                    row["id"], k.title.strip(), owner_of(k.owner), k.kind,
+                    0 if k.kind == "project" else k.start_value,
+                    100 if k.kind == "project" else k.target_value, k.current_value,
+                    "%" if k.kind == "project" else k.unit,
+                    pid[k.project] if k.kind == "project" and k.project else None,
+                    k.confidence, last, k.position, k.cost,
+                ),
+            )  # fmt: skip
+            assert kr
+            summary["key_results"] += 1
+            for c in k.checkins:
+                ctx.run(
+                    "INSERT INTO okr_checkins(key_result_id, author_id, value, progress, "
+                    "confidence, note, created_at) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                    (kr["id"], who(c.author), c.value, c.progress, c.confidence, c.note,
+                     when(c.created_at)),
+                )  # fmt: skip
+
     # Cada projeto importado nasce com a linha de base inicial (datas como vieram no arquivo).
     for project_id in pid.values():
         baselines.create_initial(ctx, project_id)

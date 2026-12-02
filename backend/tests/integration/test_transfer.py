@@ -206,3 +206,82 @@ def test_rotas_http_de_exportar_e_importar(monkeypatch):
         "/api/v1/workspaces/import", content=b"[]", headers={"Content-Type": "application/json"}
     )
     assert bad.status_code == 400
+
+
+def _com_okrs_riscos_e_pastas(o) -> None:
+    from projeta.work import folders, okrs, risks
+
+    with uow(o["gestor"]["id"]) as ctx:
+        pasta = folders.create_folder(ctx, o["ws"], "Infraestrutura")["id"]
+        folders.set_project_folder(ctx, o["pid"], pasta)
+        risks.create_risk(
+            ctx,
+            o["pid"],
+            {
+                "title": "Fornecedor atrasa a entrega",
+                "probability": 4,
+                "impact": 3,
+                "affects": ["schedule", "cost"],
+                "strategy": "mitigate",
+                "owner_id": o["ana"]["id"],
+            },
+        )
+        obj = okrs.create_objective(
+            ctx, o["ws"], "Modernizar o atendimento", "2026-T4", owner_id=o["ana"]["id"]
+        )["id"]
+        kr = okrs.create_key_result(
+            ctx,
+            obj,
+            {"title": "Reduzir o tempo de resposta", "start_value": 10, "target_value": 2,
+             "unit": "dias", "cost": 1500},
+        )["id"]  # fmt: skip
+        okrs.check_in(ctx, kr, 6, "at_risk", "Metade do caminho")
+        okrs.create_key_result(
+            ctx, obj, {"title": "Entregar o portal", "kind": "project", "project_id": o["pid"]}
+        )
+
+
+def test_ida_e_volta_leva_pastas_okrs_e_riscos(origem):
+    from projeta.work import folders, okrs, risks
+
+    _com_okrs_riscos_e_pastas(origem)
+    raw = _export(origem)
+    doc = json.loads(raw)
+    assert [f["name"] for f in doc["folders"]] == ["Infraestrutura"]
+    assert doc["projects"][0]["risks"][0]["number"] == 1
+
+    with uow(origem["gestor"]["id"]) as ctx:
+        out = transfer.import_workspace(ctx, raw, name="Cópia")
+        ws = out["workspace_id"]
+        assert (out["folders"], out["objectives"], out["key_results"], out["risks"]) == (1, 1, 2, 1)
+        [p] = projects.list_projects(ctx, ws)
+        assert [f["name"] for f in folders.list_folders(ctx, ws)["folders"]] == ["Infraestrutura"]
+        [r] = risks.list_risks(ctx, p["id"])["risks"]
+        assert (r["title"], r["score"], r["status"]) == ("Fornecedor atrasa a entrega", 12, "open")
+        assert r["owner_id"] == origem["ana"]["id"]
+        # O código do próximo risco continua depois do R-01 importado.
+        assert (
+            risks.create_risk(ctx, p["id"], {"title": "Outro", "probability": 1, "impact": 1})[
+                "number"
+            ]
+            == 2
+        )
+        objs = okrs.list_okrs(ctx, ws, "UTC", "2026-T4")["objectives"]
+        [obj] = objs
+        assert obj["title"] == "Modernizar o atendimento"
+        by = {k["title"]: k for k in obj["key_results"]}
+        assert by["Reduzir o tempo de resposta"]["current_value"] == 6
+        assert by["Entregar o portal"]["project_id"] == p["id"]
+        assert len(okrs.list_checkins(ctx, by["Reduzir o tempo de resposta"]["id"])) == 1
+
+
+def test_arquivo_antigo_sem_okrs_nem_pastas_continua_valido(origem):
+    doc = json.loads(_export(origem))
+    for k in ("folders", "objectives"):
+        doc.pop(k)
+    for p in doc["projects"]:
+        for k in ("folder", "risks", "last_risk_number"):
+            p.pop(k)
+    with uow(origem["gestor"]["id"]) as ctx:
+        out = transfer.import_workspace(ctx, json.dumps(doc).encode())
+    assert (out["projects"], out["objectives"], out["risks"], out["folders"]) == (1, 0, 0, 0)

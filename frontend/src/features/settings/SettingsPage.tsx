@@ -189,7 +189,7 @@ function WorkspaceSection({ isAdmin, onDone, onError }: { isAdmin: boolean; onDo
         </div>
       </section>
       <section className="card">
-        <SectionHead title="Exportar e importar">Exportar baixa um arquivo com projetos, tarefas, comentários, histórico e pessoas. Importar lê um arquivo desses, de outra instalação ou deste mesmo ambiente.</SectionHead>
+        <SectionHead title="Exportar e importar">Exportar baixa um arquivo com projetos, tarefas, comentários, histórico, pessoas, pastas, riscos e OKRs. Importar lê um arquivo desses, de outra instalação ou deste mesmo ambiente.</SectionHead>
         <div className="row">
           <button className="btn btn-line" disabled={exporting} onClick={exportWs}>
             <Download size={16} aria-hidden /> {exporting ? "Exportando…" : "Exportar espaço"}
@@ -439,6 +439,10 @@ interface ImportSummary {
   tasks: number;
   comments: number;
   activity: number;
+  folders?: number;
+  objectives?: number;
+  key_results?: number;
+  risks?: number;
   people_linked: number;
   people_invited: number;
   people_missing: string[];
@@ -478,6 +482,9 @@ export function ImportWorkspace({ targets, onDone, onError }: { targets: Workspa
       {result && (
         <p role="status" style={{ marginTop: 8 }}>
           Importados {result.projects} projetos, {result.tasks} tarefas, {result.comments} comentários e {result.activity} registros de histórico.
+          {(result.objectives ?? 0) > 0 && ` ${result.objectives} objetivos com ${result.key_results} resultados-chave.`}
+          {(result.risks ?? 0) > 0 && ` ${result.risks} riscos.`}
+          {(result.folders ?? 0) > 0 && ` ${result.folders} pastas.`}
           {result.people_linked > 0 && ` ${result.people_linked} pessoas vinculadas.`}
           {result.people_invited > 0 && ` ${result.people_invited} convites pendentes por matrícula.`}
           {result.people_missing.length > 0 && ` Sem conta aqui: ${result.people_missing.join(", ")}.`}
