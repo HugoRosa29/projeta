@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { Avatar } from "../components/Avatar";
 import { Logo } from "../components/ui";
+import { Notifications } from "../components/Notifications";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Skyline } from "../components/Skyline";
 import { useMotion } from "../components/motion";
@@ -74,6 +75,7 @@ export function AppLayout() {
               {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}{w.kind === "personal" ? " (pessoal)" : ""}</option>)}
             </select>
             <span className="spacer" />
+            <Notifications />
             <ThemeToggle />
             <NavLink to="/perfil" className="btn btn-ghost btn-sm topbar-profile" aria-label="Seu perfil"><Avatar id={user.id} name={user.name} photoVersion={profile.data?.photo_version} size={28} /></NavLink>
             <button className="btn btn-primary btn-sm" aria-expanded={assistantOpen} aria-controls="assistant" onClick={() => setAssistantOpen((v) => !v)}>

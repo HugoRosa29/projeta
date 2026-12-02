@@ -128,3 +128,21 @@ def delete_my_photo(user: dict = Depends(current_user)) -> None:
 def accept(body: AcceptIn, user: dict = Depends(current_user)) -> dict:
     with uow(user["id"]) as ctx:
         return workspaces.accept_invitation(ctx, user, body.token)
+
+
+@router.get("/invitations/mine")
+def my_invitations(user: dict = Depends(current_user)) -> dict:
+    with uow(user["id"]) as ctx:
+        return {"invitations": workspaces.list_my_invitations(ctx, user)}
+
+
+@router.post("/invitations/{invitation_id}/accept")
+def accept_mine(invitation_id: str, user: dict = Depends(current_user)) -> dict:
+    with uow(user["id"]) as ctx:
+        return workspaces.accept_my_invitation(ctx, user, invitation_id)
+
+
+@router.post("/invitations/{invitation_id}/decline", status_code=204)
+def decline_mine(invitation_id: str, user: dict = Depends(current_user)) -> None:
+    with uow(user["id"]) as ctx:
+        workspaces.decline_my_invitation(ctx, user, invitation_id)

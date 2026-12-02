@@ -41,7 +41,8 @@ class TimezoneIn(BaseModel):
 
 
 class InviteIn(BaseModel):
-    email: str
+    email: str | None = None
+    matricula: str | None = Field(default=None, max_length=40)
     role: RoleName = "member"
 
 
