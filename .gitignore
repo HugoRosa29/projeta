@@ -14,3 +14,8 @@ docker-compose.override.yml
 backend/.env
 .dist/
 _backup/
+# Gerados pelo pipeline a partir das variáveis *_ENV_FILE do GitLab: nunca versionar.
+.env.develop
+.env.homol
+.env.devatual
+.env.prod

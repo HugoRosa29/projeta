@@ -30,6 +30,7 @@ import { coverUrl, useCoverActions } from "./cover";
 import { ProjectDetails } from "./ProjectDetails";
 import { FormalPanel } from "./FormalPanel";
 import { RisksCard, RisksPanel } from "./RisksPanel";
+import { FilesPanel } from "./FilesPanel";
 import { Timeline } from "./Timeline";
 import { InviteByMatricula } from "./InviteByMatricula";
 import { PhaseList } from "./PhaseList";
@@ -52,6 +53,7 @@ const VIEWS = [
   ["lista", "Lista"],
   ["cronograma", "Cronograma"],
   ["riscos", "Riscos"],
+  ["arquivos", "Arquivos"],
   ["formal", "Formal"],
 ] as const;
 
@@ -146,7 +148,7 @@ export function ProjectPage() {
             </Link>
           ))}
         </nav>
-        {d.can_write && view !== "visao" && view !== "riscos" && <QuickAdd workspaceId={d.project.workspace_id} projectId={id} tasks={tasks} placeholder="Nova tarefa neste projeto…" />}
+        {d.can_write && view !== "visao" && view !== "riscos" && view !== "arquivos" && <QuickAdd workspaceId={d.project.workspace_id} projectId={id} tasks={tasks} placeholder="Nova tarefa neste projeto…" />}
       </div>
 
       <div className={`project-view pv-${view}`}>
@@ -156,6 +158,7 @@ export function ProjectPage() {
         {view === "lista" && <ListView projectId={id} workspaceId={d.project.workspace_id} tasks={tasks} members={d.members} canWrite={d.can_write} onOpen={setOpen} />}
         {view === "cronograma" && (taskViewsError ?? <Timeline tasks={tasks} canWrite={d.can_write} onOpen={setOpen} projectId={id} />)}
         {view === "riscos" && <RisksPanel projectId={id} members={d.members} openRisk={sp.get("risk")} onOpenedRisk={clearRiskParam} />}
+        {view === "arquivos" && <FilesPanel projectId={id} />}
         {view === "formal" && <FormalPanel project={d.project} members={d.members} canManage={d.can_manage} />}
       </div>
       {open && <TaskDialog taskId={open} members={d.members} onClose={closeTask} />}

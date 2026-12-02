@@ -1,69 +1,103 @@
-# Implantação no Dokploy
+# Implantação na esteira DevOps da Terracap
 
-Produção usa `docker-compose.prod.yml`. O `docker-compose.yml` continua sendo o de desenvolvimento local e não deve ser usado no servidor.
+O PROJETA entra na esteira padrão da Terracap: GitLab → build Docker → Helm no Kubernetes (Rancher). A documentação oficial da esteira está no repositório `documentacao/devops` do GitLab da Terracap; este guia diz só o que é específico do PROJETA. O `docker-compose.yml` continua sendo o de **desenvolvimento local**.
 
-Diferenças do arquivo de produção:
+## O que o repositório traz para a esteira
 
-- Nenhuma porta é publicada no host. O banco e a API só são acessíveis pela rede interna do Compose; o Dokploy encaminha o domínio para o serviço `web` na porta interna 80.
-- O PostgreSQL não tem `container_name` fixo, para não conflitar com outras instalações no mesmo servidor.
-- `POSTGRES_PASSWORD` é obrigatória: sem ela, o Compose recusa subir. A mesma variável compõe a `DATABASE_URL` da API.
+| Arquivo | Para quê |
+| --- | --- |
+| `.gitlab-ci.yml` | Pipeline do modelo da esteira (build, Sonar, deploy em devdif, homol, devatual e prod) |
+| `scripts/setup.sh` | Detecta o ambiente pela tag ou branch. É cópia do modelo e **não deve ser editado** |
+| `helm/values-{devdif,homol,devatual,prod}.yaml` | Valores do Helm por ambiente |
+| `Dockerfile`, `.ci/nginx.conf`, `.ci/supervisord.conf` | Imagem única do PROJETA |
+| `.dockerignore` | Mantém o `.env` local fora da imagem |
 
-Os serviços `db`, `api` e `web`, o volume `projeta-pgdata`, os healthchecks e a ordem de partida (`db` saudável → `api` saudável → `web`) são os mesmos do desenvolvimento. O Nginx do `web` serve a interface e faz proxy de `/api/` e `/health` para `api:8000` (ver `frontend/nginx.conf`). As migrações são aplicadas quando a API inicia.
+**Imagem única.** A esteira publica uma imagem por projeto, então interface e API ficam juntas: o nginx escuta na porta 80, serve a interface e repassa `/api` e `/health` ao uvicorn em `127.0.0.1:8000`, dentro do mesmo contêiner. O `supervisord` mantém os dois processos. As migrações do banco rodam na partida da API.
 
-## Passo a passo
+**Sem volume.** O PROJETA não grava em disco: os arquivos dos projetos ficam no FileHub e os dados no MySQL. Por isso `persistence.enabled` é `false` nos quatro `values`.
 
-No serviço Compose do projeto (ex.: `projeta-compose`), com a branch `main`:
+## Fluxo de publicação
 
-1. **General → Compose Path:** troque `./docker-compose.yml` por `./docker-compose.prod.yml` e salve.
-2. **Environment:** defina as variáveis abaixo. Não grave valores reais no repositório.
+Segue o fluxo da esteira (ver `documentacao/devops`, `docs/funcionamento-esteira.md`):
 
-   ```dotenv
-   POSTGRES_PASSWORD=<senha longa, aleatória e alfanumérica>
-   COOKIE_SECURE=true
-   ```
+| Ação | Resultado |
+| --- | --- |
+| Merge na `develop` | Build e deploy automático em **devdif** |
+| Tag `h*` na `homol` | Build e deploy em **homol**; o pipeline cria a `devatual*` e faz o deploy em **devatual** |
+| Tag `v*` na `main` | Build e `DEPLOY - PROD`, que espera o play manual no GitLab |
 
-   A senha entra na URL de conexão (`postgresql://projeta:<senha>@db:5432/projeta`) sem escape. Use só letras e números, com pelo menos 32 caracteres; símbolos como `@`, `:`, `/`, `#` ou `%` quebram a URL. Para gerar uma:
+O trabalho começa em branch a partir da `develop` (`feat/`, `fix/`), com MR para a `develop`; a promoção é `develop` → `homol` → `main` por MR. Regras de numeração e de mensagem das tags estão em `documentacao/devops`, `docs/gitlab.md`.
 
-   ```bash
-   openssl rand -hex 32
-   ```
+## Antes da primeira publicação
 
-   A senha só é aplicada ao banco na primeira inicialização do volume. Para trocá-la depois, altere-a também dentro do PostgreSQL (`ALTER USER projeta PASSWORD '...'`) antes de mudar o Environment.
+Os quatro passos do onboarding (`documentacao/devops`, `docs/migracao-projetos.md`) são feitos fora deste repositório:
 
-   `COOKIE_SECURE=true` é obrigatório quando o domínio usa HTTPS: o cookie de sessão passa a ser enviado só por conexão segura. Deixe `false` apenas em acesso por HTTP simples.
+1. **Domínios e proxy.** Os `values` usam `projeta-devdif`, `projeta-homol`, `projeta-devatual` e `projeta` em `terracap.df.gov.br`. Se o DNS for outro, ajuste `ingress.hosts` nos quatro arquivos.
+2. **Banco.** Peça ao DBA o banco MySQL e o usuário de cada ambiente (modelo abaixo).
+3. **Repositório e cluster.** Crie o projeto no GitLab, as branches protegidas `main`, `homol` e `develop`, habilite os runners e inclua o projeto no `k8s-connection`.
+4. **Namespaces no Rancher** (`projeta-devdif`, `projeta-homol`, `projeta-devatual` e `projeta`).
+5. **Variáveis do projeto** no GitLab (próxima seção).
 
-3. **Domains:** adicione o domínio com **Service Name** `web` e **Container Port** `80`. Ative HTTPS (Let's Encrypt) se o domínio for público.
-4. Faça o deploy pela interface do Dokploy.
+> **Caminho do projeto no GitLab.** Os arquivos assumem `container-infrastructure/projeta` (filho direto do grupo). Se o projeto ficar num subgrupo, troque o caminho em `image.repository` nos quatro `values` e na URL do job `CREATE-TAG-DEVATUAL` do `.gitlab-ci.yml`. A imagem no registry segue o caminho do projeto.
 
-## Variáveis opcionais
+### Variáveis `*_ENV_FILE`
 
-Mesmos nomes e padrões do desenvolvimento (ver `.env.example`):
+Em `Settings → CI/CD → Variables`, crie uma variável do tipo **file** por ambiente, com **Expand variable reference desmarcado** (senão cada `$` da senha é tratado como referência): `DEVDIF_ENV_FILE`, `HOMOL_ENV_FILE`, `DEVATUAL_ENV_FILE` e `PROD_ENV_FILE`. O pipeline as grava como `.env.develop`, `.env.homol`, `.env.devatual` e `.env.prod`, e o build copia a do ambiente para `/app/.env` dentro da imagem. Mudou um valor: é preciso um build novo.
 
-| Variável | Padrão | Uso |
+Conteúdo de cada arquivo (os valores reais ficam só no GitLab; o `backend/.env.example` mostra o formato):
+
+| Variável | Padrão | Observação |
 | --- | --- | --- |
-| `GIA_SERVICE` | `http://gia-api` | Endereço do GIA, precisa ser alcançável a partir do servidor |
+| `DATABASE_URL` | — (obrigatória) | `mysql://usuario:senha@host:3306/banco`; símbolos na senha vão codificados (`@` vira `%40`) |
+| `COOKIE_SECURE` | `false` | `true` quando o domínio usa HTTPS (o cookie só vai por conexão segura) |
+| `SESSION_TTL_DAYS` | `30` | Validade da sessão |
+| `GIA_SERVICE` | `http://gia-api` | Precisa ser alcançável de dentro do cluster; o GIA roteia pelo nome do host |
 | `GIA_ENDPOINT` | `/auth/autenticar` | Rota de autenticação do GIA |
 | `GIA_SYSTEM_ID` | `653` | Código do sistema no GIA |
 | `GIA_VERIFY_SSL` | `true` | Verificação de certificado do GIA |
+| `FILEHUB_URL` | vazio | Vazio desliga os arquivos dos projetos |
+| `FILEHUB_APP_KEY` | vazio | Chave da funcionalidade no FileHub (segredo) |
+| `FILEHUB_VERIFY_SSL` | `true` | Verificação de certificado do FileHub |
+| `FILEHUB_MAX_MB` | `20` | Teto por arquivo; o ingress e o nginx aceitam até 30 MB por requisição |
 | `ASSISTANT_PROVIDER` | `mock` | `openai` para o assistente real |
-| `OPENAI_API_KEY` | vazio | Chave do provedor, quando `ASSISTANT_PROVIDER=openai` |
+| `OPENAI_API_KEY` | vazio | Segredo, quando `ASSISTANT_PROVIDER=openai` |
 | `OPENAI_MODEL` | `gpt-5.5` | Modelo do provedor |
-| `OPENAI_REASONING_EFFORT` | `low` | Esforço de raciocínio: o maior fator de latência. `none` (gpt-5.1+) ou `minimal` (gpt-5) são mais rápidos; `medium` é o padrão do provedor |
+| `OPENAI_REASONING_EFFORT` | `low` | Esforço de raciocínio, o maior fator de latência |
 | `OPENAI_TEXT_VERBOSITY` | `low` | Tamanho das respostas (`low`, `medium`, `high`) |
 
-O `docker-compose.override.yml` local (que fixa `gia-api` a um IP) não é versionado nem usado em produção. Se o servidor não resolver `gia-api`, aponte `GIA_SERVICE` para um nome ou IP que ele alcance — observando que o GIA roteia pelo nome do host.
+Se uma das quatro variáveis não existir, o job de build falha ao gravar o arquivo. Para um ambiente que o projeto não usa, remova-o do `.gitlab-ci.yml` e dos `helm/` como diz o guia `configuracoes-cicd.md` da esteira.
 
-## Validação local do arquivo
+### Pedido de banco ao DBA
 
-```bash
-POSTGRES_PASSWORD=apenasvalidacao docker compose -f docker-compose.prod.yml config -q
+O banco é um MySQL 8.4. O modelo de e-mail e os IPs de origem do cluster estão em `documentacao/devops`, `docs/permissoes-banco.md`; troque o nome do banco e o usuário e inclua o que é específico do PROJETA:
+
+```
+Banco: MySQL 8.4, banco "projeta" (um por ambiente)
+Criação: CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci
+Usuário: com SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX e REFERENCES nesse banco
+         (a API aplica as migrações na partida). Não precisa de SUPER, TRIGGER nem de criar rotinas.
+Fuso do servidor: qualquer; a API fixa UTC na própria conexão.
 ```
 
-Use uma senha fictícia só para essa checagem. Sem `POSTGRES_PASSWORD`, o comando falha com a mensagem pedindo a variável.
+## Validação local da imagem
+
+O build local precisa de um `.env.<ambiente>` na raiz (ignorado pelo git):
+
+```bash
+docker build --build-arg AMBIENTE=develop -t projeta .
+docker run --rm -p 8080:80 projeta     # http://localhost:8080 e /health
+```
+
+Foi validado assim: a imagem sobe, aplica as migrações no MySQL, serve a interface, responde `/health` e repassa `/api`.
 
 ## Ainda não validado
 
-Este guia descreve a configuração; o deploy em si, backups e restauração do volume `projeta-pgdata` e a operação de produção ainda precisam ser validados.
+- **O pipeline completo.** Nada disto rodou ainda no GitLab da Terracap, nem no cluster.
+- **O build nos runners.** O `Dockerfile` baixa as imagens `node` e `python` e instala pacotes pelo `npm`, `pip` e `apt`. Se os runners de build não alcançarem a internet, é preciso espelhar essas imagens e pacotes no registry da Terracap, como as imagens base da esteira.
+- **Segredos na imagem.** Pela convenção da esteira o `.env` vai para dentro da imagem, que fica no registry privado da Terracap. Quem puxar a imagem lê os segredos do ambiente.
+- **Health check no Kubernetes.** O `values` não define `readinessProbe`; com `strategy: Recreate` a aplicação responde 502 por alguns segundos depois de cada deploy. A API expõe `/health`, mas não verifiquei o formato que o `generic-chart-all` espera para a probe.
+- **Se a API cair** dentro do contêiner, o `supervisord` a reinicia; o nginx responde 502 enquanto isso e o Kubernetes não percebe.
+- **`securityContext` dos `values`** (`privileged: true`, `runAsUser: 0`) é o do modelo da esteira, copiado sem mudança.
 
 ## Levar um espaço de uma instalação para outra
 

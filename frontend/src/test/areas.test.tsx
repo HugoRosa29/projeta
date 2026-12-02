@@ -51,8 +51,8 @@ it("compartilhamento direto de fora da linha fica junto dos próprios, sem bloco
   ];
   const areas = areasOf(rows, "dirau", "DIRAU");
   expect(areas.map((a) => [a.label, a.rows.map((r) => r.id), a.own])).toEqual([["DIRAU", ["Contratos", "ERP 06.04"], true]]);
-  // Com pastas, cai no bloco "sem pasta": pasta é do espaço dono, não de quem recebeu.
-  const split = splitByFolder(areasOf([...rows, row({ id: "Portal", workspace_id: "dirau", folder_id: "f-erp" })], "dirau", "DIRAU"), PASTAS);
+  // Com pastas, cai no bloco "sem pasta" enquanto a DIRAU não o guardar numa pasta dela.
+  const split = splitByFolder(areasOf([...rows, row({ id: "Portal", workspace_id: "dirau", folder_id: "f-erp" })], "dirau", "DIRAU"), PASTAS, "dirau");
   expect(split.map((a) => [a.label, a.rows.map((r) => r.id)])).toEqual([["ERP", ["Portal"]], ["DIRAU", ["Contratos", "ERP 06.04"]]]);
 });
 
@@ -194,7 +194,7 @@ const DISID = [
 ];
 
 it("pastas dividem os próprios projetos: um bloco por pasta com projeto e um sem pasta", () => {
-  const areas = splitByFolder(areasOf(DISID, "disid", "DISID"), PASTAS);
+  const areas = splitByFolder(areasOf(DISID, "disid", "DISID"), PASTAS, "disid");
   expect(areas.map((a) => [a.label, a.rows.map((r) => r.id), a.folder ?? null, !!a.loose])).toEqual([
     ["ERP", ["ERP 06.04", "Contratação ERP"], "f-erp", false],
     ["DISID", ["Portal"], null, true],
@@ -205,10 +205,27 @@ it("pastas dividem os próprios projetos: um bloco por pasta com projeto e um se
 
 it("sem projeto em pasta, a visão fica como antes", () => {
   const plain = DISID.map((r) => ({ ...r, folder_id: null }));
-  expect(splitByFolder(areasOf(plain, "disid", "DISID"), PASTAS).map((a) => a.label)).toEqual(["DISID"]);
-  // Recebidos do organograma não entram em pasta de quem recebeu.
-  const mixed = splitByFolder(areasOf([...DISID, ...ROWS.slice(1)], "disid", "DISID"), PASTAS);
+  expect(splitByFolder(areasOf(plain, "disid", "DISID"), PASTAS, "disid").map((a) => a.label)).toEqual(["DISID"]);
+  // Recebidos fora de pasta continuam no bloco da área de origem.
+  const mixed = splitByFolder(areasOf([...DISID, ...ROWS.slice(1)], "disid", "DISID"), PASTAS, "disid");
   expect(mixed.map((a) => a.label)).toEqual(["ERP", "DISID", "DIRAU"]);
+});
+
+it("recebido guardado numa pasta sai do bloco da área e entra no da pasta", () => {
+  // COTIN guardou "Portal" (da DISID) e "Contratos" (da DIRAU) na pasta ERP dela.
+  const rows = ROWS.map((r) => (r.id === "Portal" || r.id === "Contratos" ? { ...r, folder_id: "f-erp" } : r));
+  const areas = splitByFolder(areasOf(rows, "cotin", "COTIN"), PASTAS, "cotin");
+  expect(areas.map((a) => [a.label, a.rows.map((r) => r.id), a.folder ?? null, !!a.loose])).toEqual([
+    ["ERP", ["Contratos", "Portal"], "f-erp", false],
+    ["COTIN", ["Plano COTIN"], null, true],
+    ["DISID", ["ERP"], null, false], // DIRAU ficou vazia e some
+  ]);
+  expect(areas[0].summary.projects).toBe(2);
+  expect(areas[0].summary.health.late).toBe(1);
+  // Espaço sem projetos próprios: só pastas e áreas, sem bloco "sem pasta".
+  const only = splitByFolder(areasOf(rows.slice(1), "cotin", "COTIN"), PASTAS, "cotin");
+  expect(only.map((a) => a.label)).toEqual(["ERP", "DISID"]);
+  expect(only[0].portfolioArea).toBe("cotin");
 });
 
 it("no panorama, a pasta vira bloco e quem gere vê o botão de organizar", async () => {

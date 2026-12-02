@@ -21,7 +21,7 @@ setup: ## venv + dependências do backend, npm ci no frontend, cria backend/.env
 	@[ -f backend/.env ] || (cp backend/.env.example backend/.env && sed -i 's/ASSISTANT_PROVIDER=openai/ASSISTANT_PROVIDER=mock/' backend/.env && echo "backend/.env criado (assistente em modo mock; configure OPENAI_API_KEY para o real)")
 	cd frontend && npm ci
 
-db: ## Sobe o PostgreSQL de desenvolvimento (Docker)
+db: ## Sobe o MySQL de desenvolvimento (Docker)
 	docker compose up -d db
 
 migrate: ## Aplica as migrações

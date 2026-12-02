@@ -10,6 +10,7 @@ from ..db import Ctx
 from ..errors import BadRequestError, ConflictError, UnauthorizedError
 from ..settings import get_settings
 from . import gia
+from .units import name_key, unit_for_allotment
 
 _EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 _MATRICULA = re.compile(r"^[A-Z0-9._-]{1,40}$")
@@ -38,7 +39,7 @@ def user_from_token(ctx: Ctx, token: str | None) -> dict | None:
         return None
     return ctx.one(
         "SELECT u.id, u.email, u.name, u.timezone FROM sessions s JOIN users u ON u.id = s.user_id "
-        "WHERE s.token_hash = %s AND s.expires_at > now()",
+        "WHERE s.token_hash = %s AND s.expires_at > UTC_TIMESTAMP(6)",
         (hash_token(token),),
     )
 
@@ -68,8 +69,7 @@ def _join_allotment_workspace(ctx: Ctx, user_id: str, allotment: str) -> None:
     antiga: o primeiro lotado a entrar vira Gestor (ADR 0004). A lotação vem do GIA, então
     ninguém se declara de outra unidade.
     """
-    unit = ctx.one("SELECT projeta_unit_for_allotment(%s) AS sigla", (allotment,))
-    sigla = unit["sigla"] if unit else None
+    sigla = unit_for_allotment(ctx, allotment)
     if sigla:
         # `allotment` só é gravado se o texto estiver livre: outro espaço pode já tê-lo (um
         # espaço comum de antes desta regra), e o vínculo aqui é pela sigla, não pelo texto.
@@ -77,14 +77,14 @@ def _join_allotment_workspace(ctx: Ctx, user_id: str, allotment: str) -> None:
             "INSERT INTO workspaces(name, kind, allotment, created_by, org_unit) "
             "SELECT u.label, 'team', CASE WHEN EXISTS (SELECT 1 FROM workspaces o "
             "  WHERE lower(o.allotment) = lower(%s)) THEN NULL ELSE %s END, %s, u.sigla "
-            "FROM org_units u WHERE u.sigla = %s ON CONFLICT DO NOTHING",
+            "FROM org_units u WHERE u.sigla = %s ON DUPLICATE KEY UPDATE workspaces.id = workspaces.id",
             (allotment, allotment, user_id, sigla),
         )
         ws = ctx.one("SELECT id FROM workspaces WHERE org_unit = %s FOR UPDATE", (sigla,))
     else:
         ctx.run(
             "INSERT INTO workspaces(name, kind, allotment, created_by) VALUES (%s,'team',%s,%s) "
-            "ON CONFLICT (lower(allotment)) WHERE allotment IS NOT NULL DO NOTHING",
+            "ON DUPLICATE KEY UPDATE id = id",
             (allotment, allotment, user_id),
         )
         ws = ctx.one(
@@ -102,9 +102,9 @@ def _join_allotment_workspace(ctx: Ctx, user_id: str, allotment: str) -> None:
     )
     role = "manager" if has_admin else "admin"
     ctx.run(
-        "INSERT INTO workspace_members(workspace_id, user_id, role) VALUES (%s,%s,%s) "
-        "ON CONFLICT (workspace_id, user_id) DO UPDATE SET role = "
-        "CASE WHEN EXCLUDED.role = 'admin' THEN 'admin' ELSE workspace_members.role END",
+        "INSERT INTO workspace_members(workspace_id, user_id, role) VALUES (%s,%s,%s) AS new "
+        "ON DUPLICATE KEY UPDATE role = "
+        "CASE WHEN new.role = 'admin' THEN 'admin' ELSE workspace_members.role END",
         (ws["id"], user_id, role),
     )
 
@@ -126,9 +126,9 @@ def _seat_unit_heads(ctx: Ctx, user_id: str, allotment: str) -> None:
         "SELECT ou.label, 'team', u.id, ou.sigla FROM org_unit_heads h "
         "JOIN org_units ou ON ou.sigla = h.sigla "
         "JOIN users u ON u.id = %s AND u.matricula IS NOT NULL "
-        "  AND projeta_name_key(u.name) = projeta_name_key(h.name) "
+        f"  AND {name_key('u.name')} = {name_key('h.name')} "
         "WHERE NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.org_unit = h.sigla) "
-        "ON CONFLICT DO NOTHING",
+        "ON DUPLICATE KEY UPDATE workspaces.id = workspaces.id",
         (user_id,),
     )
     ctx.run(
@@ -136,10 +136,10 @@ def _seat_unit_heads(ctx: Ctx, user_id: str, allotment: str) -> None:
         "SELECT w.id, u.id, 'admin' FROM org_unit_heads h "
         "JOIN workspaces w ON w.org_unit = h.sigla "
         "JOIN users u ON u.matricula IS NOT NULL "
-        "  AND projeta_name_key(u.name) = projeta_name_key(h.name) "
-        "WHERE u.id = %s OR w.org_unit = projeta_unit_for_allotment(%s) "
-        "ON CONFLICT (workspace_id, user_id) DO UPDATE SET role = 'admin'",
-        (user_id, allotment),
+        f"  AND {name_key('u.name')} = {name_key('h.name')} "
+        "WHERE u.id = %s OR w.org_unit = %s "
+        "ON DUPLICATE KEY UPDATE workspace_members.role = 'admin'",
+        (user_id, unit_for_allotment(ctx, allotment)),
     )
 
 
@@ -151,13 +151,15 @@ def _claim_project_invites(ctx: Ctx, user_id: str, matricula: str) -> None:
     """
     ctx.run(
         "INSERT INTO workspace_members(workspace_id, user_id, role) "
-        "SELECT DISTINCT p.workspace_id, %s::uuid, 'member' FROM project_invites i "
-        "JOIN projects p ON p.id = i.project_id WHERE i.matricula = %s ON CONFLICT DO NOTHING",
+        "SELECT DISTINCT p.workspace_id, %s, 'member' FROM project_invites i "
+        "JOIN projects p ON p.id = i.project_id WHERE i.matricula = %s "
+        "ON DUPLICATE KEY UPDATE workspace_members.role = workspace_members.role",
         (user_id, matricula),
     )
     ctx.run(
         "INSERT INTO project_members(project_id, user_id) "
-        "SELECT project_id, %s::uuid FROM project_invites WHERE matricula = %s ON CONFLICT DO NOTHING",
+        "SELECT project_id, %s FROM project_invites WHERE matricula = %s "
+        "ON DUPLICATE KEY UPDATE project_members.user_id = project_members.user_id",
         (user_id, matricula),
     )
     ctx.run("DELETE FROM project_invites WHERE matricula = %s", (matricula,))

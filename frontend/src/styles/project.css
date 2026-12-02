@@ -270,3 +270,11 @@
 .phase-list-bar + .phase-name-form { margin-bottom: 8px; padding: 0; }
 @media (max-width: 600px) { .phase-progress { display: none; } }
 @media (prefers-reduced-motion: reduce) { .phase-toggle .chev { transition: none; } }
+
+/* Aba Arquivos: lista simples; arrastar arquivos para a aba também envia. */
+.files-panel { max-width: 920px; border-radius: var(--radius-md); outline: 2px dashed transparent; outline-offset: 6px; transition: outline-color 0.15s; }
+.files-panel.is-dragging { outline-color: var(--verde-deep); }
+.files-sending { margin: 0 0 12px; font-size: 0.875rem; color: var(--ink-60); }
+.files-icon { flex: none; color: var(--ink-60); }
+.files-name { font-weight: 600; color: var(--ink); text-decoration: none; }
+.files-name:hover, .files-name:focus-visible { text-decoration: underline; }

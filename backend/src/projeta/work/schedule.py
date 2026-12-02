@@ -38,17 +38,17 @@ def cascade(ctx: Ctx, seeds: list[str], *, include_seeds: bool, via: str = "manu
         return
     rows = ctx.all(
         """WITH RECURSIVE down(id) AS (
-             SELECT unnest(%(seeds)s::uuid[])
+             SELECT id FROM tasks WHERE id IN %(seeds)s
              UNION SELECT d.task_id FROM task_dependencies d JOIN down ON d.depends_on_id = down.id)
-           SELECT t.id::text AS id, t.title, t.workspace_id, t.project_id, t.start_date, t.due_date
+           SELECT CAST(t.id AS CHAR) AS id, t.title, t.workspace_id, t.project_id, t.start_date, t.due_date
            FROM tasks t JOIN down ON down.id = t.id ORDER BY t.id FOR UPDATE OF t""",
         {"seeds": seeds},
     )
     tasks = {r["id"]: r for r in rows}
     edges = ctx.all(
-        "SELECT d.task_id::text AS task, d.depends_on_id::text AS dep, t.due_date, t.title "
+        "SELECT CAST(d.task_id AS CHAR) AS task, CAST(d.depends_on_id AS CHAR) AS dep, t.due_date, t.title "
         "FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_id "
-        "WHERE d.task_id = ANY(%(ids)s::uuid[])",
+        "WHERE d.task_id IN %(ids)s",
         {"ids": list(tasks)},
     )
     deps: dict[str, list[dict]] = {}
@@ -86,7 +86,7 @@ def cascade(ctx: Ctx, seeds: list[str], *, include_seeds: bool, via: str = "manu
             continue
         new_due = _shift(t["start_date"], t["due_date"], new_start)
         ctx.run(
-            "UPDATE tasks SET start_date=%s, due_date=%s, version = version + 1, updated_at = now() "
+            "UPDATE tasks SET start_date=%s, due_date=%s, version = version + 1, updated_at = UTC_TIMESTAMP(6) "
             "WHERE id=%s",
             (new_start, new_due, tid),
         )

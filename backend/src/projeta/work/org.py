@@ -72,18 +72,20 @@ def org_view(ctx: Ctx, workspace_id: str) -> dict:
         f"""SELECT p.id, p.name, p.status,
               EXISTS (SELECT 1 FROM project_shares s WHERE s.project_id = p.id
                       AND s.unit = %(parent)s AND s.kind = 'up') AS shared_up,
-              ARRAY(SELECT s.unit FROM project_shares s WHERE s.project_id = p.id
-                    AND s.kind = 'direct' ORDER BY s.unit) AS direct
+              (SELECT JSON_ARRAYAGG(s.unit) FROM project_shares s WHERE s.project_id = p.id
+                    AND s.kind = 'direct') AS direct
             FROM projects p WHERE p.workspace_id = %(ws)s AND p.status = 'active'
               AND {VISIBLE_PROJECT}
             ORDER BY p.name""",
         params,
     )
+    for r in own:  # JSON_ARRAYAGG não ordena
+        r["direct"] = sorted(r["direct"] or [])
     received = []
     if me.can("org.view_shared"):
         received = ctx.all(
             """SELECT p.id, p.name, ow.name AS origin_workspace, ow.org_unit AS origin_unit,
-                 bool_or(s.kind = 'up') AS can_repass,
+                 MAX(s.kind = 'up') AS can_repass,
                  EXISTS (SELECT 1 FROM project_shares s2 WHERE s2.project_id = p.id
                          AND s2.unit = %(parent)s AND s2.kind = 'up') AS shared_up
                FROM project_shares s JOIN projects p ON p.id = s.project_id
@@ -124,7 +126,7 @@ def org_view(ctx: Ctx, workspace_id: str) -> dict:
     # cima (para ela existe o caminho normal, que pode ser repassado).
     units = ctx.all(
         "SELECT sigla, label FROM org_units WHERE sigla <> %(unit)s "
-        "AND sigla IS DISTINCT FROM %(parent)s ORDER BY sigla",
+        "AND NOT (sigla <=> %(parent)s) ORDER BY sigla",
         params,
     )
     # O organograma inteiro, para o desenho em Configurações: cada unidade aponta para a de cima.
@@ -184,7 +186,7 @@ def share_up(ctx: Ctx, workspace_id: str, project_id: str) -> None:
         raise ForbiddenError()
     ctx.run(
         "INSERT INTO project_shares(project_id, unit, from_unit, shared_by) VALUES (%s,%s,%s,%s) "
-        "ON CONFLICT DO NOTHING",
+        "ON DUPLICATE KEY UPDATE project_shares.project_id = project_shares.project_id",
         (project_id, parent, unit, ctx.user_id),
     )
     log_activity(ctx, _owner(ctx, project_id), "project.shared", project_id, data={"unit": parent})
@@ -197,7 +199,7 @@ def unshare_up(ctx: Ctx, workspace_id: str, project_id: str) -> None:
         raise ForbiddenError()
     above = [u["sigla"] for u in _chain(ctx, unit)[1:]]
     ctx.run(
-        "DELETE FROM project_shares WHERE project_id = %s AND unit = ANY(%s) AND kind = 'up'",
+        "DELETE FROM project_shares WHERE project_id = %s AND unit IN %s AND kind = 'up'",
         (project_id, above),
     )
     log_activity(ctx, _owner(ctx, project_id), "project.unshared", project_id, data={"unit": unit})
@@ -206,12 +208,20 @@ def unshare_up(ctx: Ctx, workspace_id: str, project_id: str) -> None:
 def share_all_up(ctx: Ctx, workspace_id: str) -> int:
     """Compartilha com a unidade acima todos os projetos ativos do espaço (não os recebidos)."""
     unit, parent = _gestor_unit(ctx, workspace_id)
+    # Só os que ainda não estavam compartilhados (a chave é projeto + unidade + tipo): o log e a
+    # contagem são dos novos. O MySQL não devolve as linhas inseridas, então elas vêm antes.
     rows = ctx.all(
-        "INSERT INTO project_shares(project_id, unit, from_unit, shared_by) "
-        "SELECT id, %s, %s, %s FROM projects WHERE workspace_id = %s AND status = 'active' "
-        "ON CONFLICT DO NOTHING RETURNING project_id",
-        (parent, unit, ctx.user_id, workspace_id),
+        "SELECT p.id AS project_id FROM projects p WHERE p.workspace_id = %s AND p.status = 'active' "
+        "AND NOT EXISTS (SELECT 1 FROM project_shares s WHERE s.project_id = p.id "
+        "  AND s.unit = %s AND s.kind = 'up')",
+        (workspace_id, parent),
     )
+    if rows:
+        ctx.run(
+            "INSERT INTO project_shares(project_id, unit, from_unit, shared_by) "
+            "SELECT p.id, %s, %s, %s FROM projects p WHERE p.id IN %s",
+            (parent, unit, ctx.user_id, [r["project_id"] for r in rows]),
+        )
     for r in rows:
         log_activity(
             ctx, workspace_id, "project.shared", str(r["project_id"]), data={"unit": parent}
@@ -253,7 +263,7 @@ def share_direct(ctx: Ctx, workspace_id: str, project_id: str, target: str) -> N
     unit = _direct_target(ctx, workspace_id, project_id, target)
     ctx.run(
         "INSERT INTO project_shares(project_id, unit, from_unit, shared_by, kind) "
-        "VALUES (%s,%s,%s,%s,'direct') ON CONFLICT DO NOTHING",
+        "VALUES (%s,%s,%s,%s,'direct') ON DUPLICATE KEY UPDATE project_shares.project_id = project_shares.project_id",
         (project_id, target, unit, ctx.user_id),
     )
     log_activity(
@@ -294,7 +304,7 @@ def share_objective_up(ctx: Ctx, workspace_id: str, objective_id: str) -> None:
         raise ForbiddenError()
     ctx.run(
         "INSERT INTO objective_shares(objective_id, unit, from_unit, shared_by) "
-        "VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+        "VALUES (%s,%s,%s,%s) ON DUPLICATE KEY UPDATE objective_shares.objective_id = objective_shares.objective_id",
         (objective_id, parent, unit, ctx.user_id),
     )
     log_activity(
@@ -310,7 +320,7 @@ def unshare_objective_up(ctx: Ctx, workspace_id: str, objective_id: str) -> None
         raise ForbiddenError()
     above = [u["sigla"] for u in _chain(ctx, unit)[1:]]
     ctx.run(
-        "DELETE FROM objective_shares WHERE objective_id = %s AND unit = ANY(%s)",
+        "DELETE FROM objective_shares WHERE objective_id = %s AND unit IN %s",
         (objective_id, above),
     )
     log_activity(

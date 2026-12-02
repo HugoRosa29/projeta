@@ -1,0 +1,69 @@
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+# Para réplica fixa: autoscaling.enabled: false (vale o replicaCount). Com autoscaling ligado, os três campos acima são obrigatórios: sem eles o HPA é inválido.
+replicaCount: 1
+
+strategy:
+  type: Recreate
+
+# Caminho da imagem = caminho do projeto no GitLab (container-infrastructure/projeta). Se o projeto ficar num subgrupo, inclua-o aqui.
+image:
+  repository: registry.terracap.df.gov.br/container-infrastructure/projeta
+  pullPolicy: Always
+  tag: "$CI_COMMIT_TAG"
+
+imagePullSecrets:
+  - name: regcred
+
+nameOverride: ""
+namespaceOverride: "projeta-devatual"
+fullnameOverride: "projeta-devatual"
+ambiente: devatual
+
+pod:
+  hostname: "projeta-devatual"
+
+service:
+  type: ClusterIP
+  port: 80
+
+container:
+  ports:
+    - name: http
+      containerPort: 80
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "30m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "360"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "360"
+  hosts:
+    - host: "projeta-devatual.terracap.df.gov.br"
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  secret: "projeta-cert"
+
+# O scheduler reserva o request no nó; o limit é só o teto. Fora de prod o request fica perto do consumo real de uma aplicação típica.
+resources:
+  limits:
+    cpu: 128m
+    memory: 1024Mi
+  requests:
+    cpu: 50m
+    memory: 256Mi
+
+# Sem volume: o PROJETA não grava nada em disco (arquivos ficam no FileHub, dados no MySQL da Terracap).
+# Não remova a chave persistence: o generic-chart-all falha com nil pointer sem ela.
+persistence:
+  enabled: false
+
+securityContext:
+  runAsUser: 0
+  privileged: true
+  allowPrivilegeEscalation: true

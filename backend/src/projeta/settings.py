@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql://projeta:projeta@127.0.0.1:55432/projeta"
+    database_url: str = "mysql://projeta:projeta@127.0.0.1:53306/projeta"
     cookie_secure: bool = False
     session_ttl_days: int = 30
 
@@ -20,6 +20,16 @@ class Settings(BaseSettings):
     gia_timeout_s: int = 15
     gia_verify_ssl: bool = True
     gia_email_domain: str = "gia.local"
+
+    # FileHub (FileHubKit da Terracap): guarda os arquivos dos projetos, com antivírus no envio.
+    # Sem URL ou sem chave, a aba de arquivos aparece como "não configurada".
+    filehub_url: str = ""
+    filehub_app_key: str = ""
+    filehub_timeout_s: int = 60
+    filehub_verify_ssl: bool = True
+    # Teto do PROJETA por arquivo. A chave no FileHub tem o próprio limite (`nr_tamanho_maximo`);
+    # manter este menor ou igual evita mandar 33% a mais em base64 só para ouvir "não".
+    filehub_max_mb: int = 20
 
     assistant_provider: Literal["openai", "mock"] = "openai"
     openai_api_key: str = ""

@@ -36,17 +36,17 @@ def invite_by_matricula(ctx: Ctx, project_id: str, matricula: str) -> dict:
         # Entra no espaço como membro (sem criar projetos) se ainda não estiver nele.
         ctx.run(
             "INSERT INTO workspace_members(workspace_id, user_id, role) VALUES (%s,%s,'member') "
-            "ON CONFLICT DO NOTHING",
+            "ON DUPLICATE KEY UPDATE workspace_members.workspace_id = workspace_members.workspace_id",
             (ws, user["id"]),
         )
         ctx.run(
-            "INSERT INTO project_members(project_id, user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+            "INSERT INTO project_members(project_id, user_id) VALUES (%s,%s) ON DUPLICATE KEY UPDATE project_members.project_id = project_members.project_id",
             (project_id, user["id"]),
         )
     else:
         ctx.run(
             "INSERT INTO project_invites(project_id, matricula, invited_by) VALUES (%s,%s,%s) "
-            "ON CONFLICT DO NOTHING",
+            "ON DUPLICATE KEY UPDATE project_invites.project_id = project_invites.project_id",
             (project_id, m, ctx.user_id),
         )
     # O log guarda a matrícula, nunca o resultado: não distingue conta existente de pendente.

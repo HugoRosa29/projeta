@@ -57,7 +57,7 @@ export function AreaBlocks({ workspaceId, workspaceName }: { workspaceId: string
     queryKey: ["portfolio", workspaceId],
     queryFn: () => api.get<{ projects: PortfolioRow[] }>("/portfolio", { workspace_id: workspaceId }),
   });
-  // Pastas do espaço: a área própria vira um bloco por pasta. Sem pastas, nada muda.
+  // Pastas do espaço: cada pasta vira um bloco, com os próprios e os recebidos guardados nela.
   const fq = useFolders(workspaceId);
   const folders = fq.data?.folders;
   const [health, setHealth] = useState<Health | null>(null);
@@ -67,7 +67,7 @@ export function AreaBlocks({ workspaceId, workspaceName }: { workspaceId: string
   // Clicar em "Em risco" ou "Atrasados" deixa nos blocos só os projetos naquela situação.
   const shown = useMemo(() => (rows && health ? rows.filter((r) => r.health === health) : rows ?? []), [rows, health]);
   const areas = useMemo(
-    () => byAttention(splitByFolder(areasOf(shown, workspaceId, workspaceName), folders ?? [])),
+    () => byAttention(splitByFolder(areasOf(shown, workspaceId, workspaceName), folders ?? [], workspaceId)),
     [shown, workspaceId, workspaceName, folders],
   );
   // A área expandida pode sumir do recorte (filtro de situação): aí volta ao mosaico.

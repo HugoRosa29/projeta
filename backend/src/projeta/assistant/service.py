@@ -10,9 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from psycopg.types.json import Jsonb
-
-from ..db import Ctx, uow
+from ..db import Ctx, Jsonb, uow
 from ..errors import AppError, BadRequestError, ForbiddenError, RateLimitError, UpstreamError
 from ..identity.access import is_uuid, project_access, role_in
 from ..settings import get_settings
@@ -67,7 +65,7 @@ def session_context(timezone: str, project_name: str | None) -> str:
 
 def _check_rate(ctx: Ctx) -> None:
     row = ctx.one(
-        "SELECT count(*)::int AS n FROM assistant_usage WHERE user_id=%s AND created_at > now() - interval '1 hour'",
+        "SELECT count(*) AS n FROM assistant_usage WHERE user_id=%s AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR",
         (ctx.user_id,),
     )
     if row and row["n"] >= get_settings().assistant_rate_limit_per_hour:
@@ -84,7 +82,7 @@ def get_or_create_conversation(ctx: Ctx, workspace_id: str, project_id: str | No
     )
     if row:
         ctx.run(
-            "UPDATE assistant_conversations SET project_id=%s, updated_at=now() WHERE id=%s",
+            "UPDATE assistant_conversations SET project_id=%s, updated_at=UTC_TIMESTAMP(6) WHERE id=%s",
             (project_id, row["id"]),
         )
         return row["id"]

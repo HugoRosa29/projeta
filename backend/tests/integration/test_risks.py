@@ -93,7 +93,7 @@ def test_reavaliar_conta_como_revisao_e_guarda_a_mudanca_de_pontuacao(setup):
     with uow(s["gp"]["id"]) as ctx:
         r = _new(ctx, s["pid"])
         ctx.run(
-            "UPDATE project_risks SET reviewed_at = now() - interval '40 days' WHERE id=%s",
+            "UPDATE project_risks SET reviewed_at = UTC_TIMESTAMP(6) - INTERVAL 40 DAY WHERE id=%s",
             (r["id"],),
         )
         old = risks.list_risks(ctx, s["pid"])["risks"][0]["reviewed_at"]
@@ -105,13 +105,13 @@ def test_reavaliar_conta_como_revisao_e_guarda_a_mudanca_de_pontuacao(setup):
         r = risks.update_risk(ctx, s["pid"], r["id"], {"probability": 1}, r["version"])
         assert (r["score"], r["reviewed_at"] > old) == (4, True)
         data = ctx.one(
-            "SELECT data FROM activity WHERE kind='risk.updated' AND data ? 'score_from'"
+            "SELECT data FROM activity WHERE kind='risk.updated' AND JSON_CONTAINS_PATH(data, 'one', '$.score_from')"
         )
         assert data and (data["data"]["score_from"], data["data"]["score_to"]) == (12, 4)
 
         # "Revisado" sem mudança registra a revisão (e nada mais).
         ctx.run(
-            "UPDATE project_risks SET reviewed_at = now() - interval '40 days' WHERE id=%s",
+            "UPDATE project_risks SET reviewed_at = UTC_TIMESTAMP(6) - INTERVAL 40 DAY WHERE id=%s",
             (r["id"],),
         )
         before = risks.list_risks(ctx, s["pid"])["risks"][0]

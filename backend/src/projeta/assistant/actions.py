@@ -4,7 +4,8 @@ Cada ação liga um formato validado (pydantic, só IDs — nomes já foram reso
 ferramentas) a uma chamada de serviço. Nada aqui decide permissão: quem decide é o serviço,
 exatamente como na rota da API. Este módulo só acrescenta duas camadas de defesa:
 
-- escopo: todo ID citado precisa pertencer ao espaço da conversa (`_check_scope`);
+- escopo: todo ID citado precisa pertencer ao espaço da conversa (`_check_scope`) — exceto,
+  nas ações de `RECEIVED_OK`, o projeto recebido por esse espaço no organograma;
 - simulação: `dry_run` executa o plano dentro de um SAVEPOINT desfeito, para a pessoa ver na
   prévia o erro real do serviço (permissão, regra de negócio) antes de confirmar. Nenhum serviço
   de escrita tem efeito fora do banco, então desfazer o SAVEPOINT desfaz tudo — inclusive as
@@ -25,10 +26,9 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Any, Literal
 
-import psycopg
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from ..db import Ctx
+from ..db import Ctx, DatabaseError
 from ..errors import AppError, BadRequestError, ConflictError, ForbiddenError
 from ..identity import photos, workspaces
 from ..identity.access import VISIBLE_PROJECT, is_uuid, project_access, task_access
@@ -361,7 +361,8 @@ def _revoke_matricula(r: Run, m: ProjectMatricula) -> dict:
 
 
 def _project_folder(r: Run, m: ProjectFolder) -> dict:
-    folders.set_project_folder(r.ctx, m.project_id, m.folder_id)
+    # Pasta do espaço da conversa: num projeto recebido, organiza a visão de quem recebeu.
+    folders.set_project_folder(r.ctx, m.project_id, m.folder_id, r.workspace_id)
     return _done(
         "Projeto movido de pasta" if m.folder_id else "Projeto tirado da pasta", "/projetos"
     )
@@ -452,7 +453,9 @@ class PhaseReorder(P):
 
 
 def _phase_project(r: Run, phase_id: str) -> str:
-    row = r.ctx.one("SELECT project_id::text AS p FROM project_phases WHERE id=%s", (phase_id,))
+    row = r.ctx.one(
+        "SELECT CAST(project_id AS CHAR) AS p FROM project_phases WHERE id=%s", (phase_id,)
+    )
     if not row:
         raise ForbiddenError()
     return row["p"]
@@ -709,7 +712,7 @@ def select_tasks(ctx: Ctx, m: TaskBulkUpdate) -> list[dict]:
     where = ["t.project_id = %(pid)s"]
     params: dict[str, Any] = {"pid": m.project_id, "lim": MAX_BULK + 1}
     if m.where_phase:
-        where.append("lower(btrim(t.phase)) = lower(btrim(%(phase)s))")
+        where.append("lower(TRIM(t.phase)) = lower(TRIM(%(phase)s))")
         params["phase"] = m.where_phase
     if m.where_status:
         where.append("t.status = %(status)s")
@@ -727,19 +730,19 @@ def select_tasks(ctx: Ctx, m: TaskBulkUpdate) -> list[dict]:
     if m.where_no_sprint:
         where.append("t.sprint_id IS NULL")
     if m.where_due_from:
-        where.append("t.due_date >= %(df)s::date")
+        where.append("t.due_date >= %(df)s")
         params["df"] = m.where_due_from
     if m.where_due_to:
-        where.append("t.due_date <= %(dt)s::date")
+        where.append("t.due_date <= %(dt)s")
         params["dt"] = m.where_due_to
     if m.where_query:
-        where.append("t.title ILIKE %(q)s")
+        where.append("t.title LIKE %(q)s")
         params["q"] = (
             "%" + m.where_query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         )
     return ctx.all(
-        "SELECT t.id::text AS id, t.title, t.version, t.due_date::text AS due_date FROM tasks t "
-        f"WHERE {' AND '.join(where)} ORDER BY t.due_date NULLS LAST, t.title LIMIT %(lim)s",
+        "SELECT CAST(t.id AS CHAR) AS id, t.title, t.version, CAST(t.due_date AS CHAR) AS due_date FROM tasks t "
+        f"WHERE {' AND '.join(where)} ORDER BY t.due_date IS NULL, t.due_date, t.title LIMIT %(lim)s",
         params,
     )
 
@@ -781,7 +784,9 @@ def _task_bulk(r: Run, m: TaskBulkUpdate) -> dict:
 
 
 def _comment_task(r: Run, comment_id: str) -> dict:
-    row = r.ctx.one("SELECT task_id::text AS t FROM task_comments WHERE id=%s", (comment_id,))
+    row = r.ctx.one(
+        "SELECT CAST(task_id AS CHAR) AS t FROM task_comments WHERE id=%s", (comment_id,)
+    )
     if not row:
         raise ForbiddenError()
     return tasks.get_task(r.ctx, row["t"])["task"]
@@ -902,7 +907,7 @@ def _sprint_fields(m: BaseModel, exclude: set[str], drop_none: bool) -> dict:
 
 
 def _sprint_project(r: Run, sprint_id: str) -> str:
-    row = r.ctx.one("SELECT project_id::text AS p FROM sprints WHERE id=%s", (sprint_id,))
+    row = r.ctx.one("SELECT CAST(project_id AS CHAR) AS p FROM sprints WHERE id=%s", (sprint_id,))
     if not row:
         raise ForbiddenError()
     return row["p"]
@@ -1325,22 +1330,30 @@ def normalize(name: str, params: dict) -> dict:
 
 # id -> espaço dono do registro. Defesa extra além dos serviços: nada fora do espaço da conversa.
 _SCOPE_SQL = {
-    "project_id": "SELECT workspace_id::text AS ws FROM projects WHERE id=%s",
-    "task_id": "SELECT workspace_id::text AS ws FROM tasks WHERE id=%s",
-    "depends_on_id": "SELECT workspace_id::text AS ws FROM tasks WHERE id=%s",
-    "parent_id": "SELECT workspace_id::text AS ws FROM tasks WHERE id=%s",
-    "sprint_id": "SELECT p.workspace_id::text AS ws FROM sprints s JOIN projects p ON p.id=s.project_id WHERE s.id=%s",
-    "risk_id": "SELECT p.workspace_id::text AS ws FROM project_risks r JOIN projects p ON p.id=r.project_id WHERE r.id=%s",
-    "phase_id": "SELECT p.workspace_id::text AS ws FROM project_phases f JOIN projects p ON p.id=f.project_id WHERE f.id=%s",
-    "baseline_id": "SELECT p.workspace_id::text AS ws FROM baselines b JOIN projects p ON p.id=b.project_id WHERE b.id=%s",
-    "objective_id": "SELECT workspace_id::text AS ws FROM objectives WHERE id=%s",
-    "key_result_id": "SELECT o.workspace_id::text AS ws FROM key_results k JOIN objectives o ON o.id=k.objective_id WHERE k.id=%s",
-    "folder_id": "SELECT workspace_id::text AS ws FROM project_folders WHERE id=%s",
-    "comment_id": "SELECT t.workspace_id::text AS ws FROM task_comments c JOIN tasks t ON t.id=c.task_id WHERE c.id=%s",
-    "invitation_id": "SELECT workspace_id::text AS ws FROM invitations WHERE id=%s",
-    "where_sprint_id": "SELECT p.workspace_id::text AS ws FROM sprints s JOIN projects p ON p.id=s.project_id WHERE s.id=%s",
+    "project_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM projects WHERE id=%s",
+    "task_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM tasks WHERE id=%s",
+    "depends_on_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM tasks WHERE id=%s",
+    "parent_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM tasks WHERE id=%s",
+    "sprint_id": "SELECT CAST(p.workspace_id AS CHAR) AS ws FROM sprints s JOIN projects p ON p.id=s.project_id WHERE s.id=%s",
+    "risk_id": "SELECT CAST(p.workspace_id AS CHAR) AS ws FROM project_risks r JOIN projects p ON p.id=r.project_id WHERE r.id=%s",
+    "phase_id": "SELECT CAST(p.workspace_id AS CHAR) AS ws FROM project_phases f JOIN projects p ON p.id=f.project_id WHERE f.id=%s",
+    "baseline_id": "SELECT CAST(p.workspace_id AS CHAR) AS ws FROM baselines b JOIN projects p ON p.id=b.project_id WHERE b.id=%s",
+    "objective_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM objectives WHERE id=%s",
+    "key_result_id": "SELECT CAST(o.workspace_id AS CHAR) AS ws FROM key_results k JOIN objectives o ON o.id=k.objective_id WHERE k.id=%s",
+    "folder_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM project_folders WHERE id=%s",
+    "comment_id": "SELECT CAST(t.workspace_id AS CHAR) AS ws FROM task_comments c JOIN tasks t ON t.id=c.task_id WHERE c.id=%s",
+    "invitation_id": "SELECT CAST(workspace_id AS CHAR) AS ws FROM invitations WHERE id=%s",
+    "where_sprint_id": "SELECT CAST(p.workspace_id AS CHAR) AS ws FROM sprints s JOIN projects p ON p.id=s.project_id WHERE s.id=%s",
 }  # fmt: skip
 _PERSON_FIELDS = ("user_id", "owner_id", "assignee_id", "where_assignee_id")
+
+# Ações que aceitam projeto recebido pelo espaço da conversa (compartilhado com a unidade dele).
+# Só as que mexem na organização do próprio espaço, nunca no projeto alheio, que é só leitura.
+RECEIVED_OK = frozenset({"project.set_folder"})
+_RECEIVED_SQL = (
+    "SELECT 1 AS x FROM project_shares sh JOIN workspaces rw ON rw.org_unit = sh.unit "
+    "WHERE rw.id = %s AND sh.project_id = %s"
+)
 
 
 def _ids(params: dict) -> list[tuple[str, str]]:
@@ -1358,7 +1371,7 @@ def _ids(params: dict) -> list[tuple[str, str]]:
     return out
 
 
-def _check_scope(ctx: Ctx, workspace_id: str, params: dict) -> None:
+def _check_scope(ctx: Ctx, workspace_id: str, params: dict, action: str = "") -> None:
     for k, v in _ids(params):
         if k in _PERSON_FIELDS:
             ok = ctx.one(
@@ -1369,8 +1382,12 @@ def _check_scope(ctx: Ctx, workspace_id: str, params: dict) -> None:
                 raise BadRequestError("A pessoa indicada não faz parte deste espaço.")
             continue
         row = ctx.one(_SCOPE_SQL[k], (v,))
-        if not row or row["ws"] != workspace_id:
-            raise ForbiddenError()
+        if row and row["ws"] == workspace_id:
+            continue
+        received = row and k == "project_id" and action in RECEIVED_OK
+        if received and ctx.one(_RECEIVED_SQL, (workspace_id, v)):
+            continue
+        raise ForbiddenError()
 
 
 # ------------------------------------------------------------------ execução
@@ -1385,7 +1402,7 @@ def execute(ctx: Ctx, workspace_id: str, timezone: str, steps: list[dict]) -> li
         try:
             params = _bind(st["params"], out, i)
             model = action.params.model_validate(params)
-            _check_scope(ctx, workspace_id, params)
+            _check_scope(ctx, workspace_id, params, action.name)
             out.append(action.run(r, model))
         except AppError as e:
             if len(steps) > 1:
@@ -1424,7 +1441,7 @@ def dry_run(ctx: Ctx, workspace_id: str, timezone: str, steps: list[dict]) -> No
             raise _Undo
     except _Undo:
         pass
-    except psycopg.Error as e:
+    except DatabaseError as e:
         # Restrição do banco que o serviço não traduziu: recusa a proposta sem quebrar a rodada.
         raise BadRequestError(
             "Os dados do plano não passaram na validação do banco. Revise os valores e tente de novo."
@@ -1455,12 +1472,12 @@ _NAME_SQL = {
 }  # fmt: skip
 
 
-def _name(ctx: Ctx, workspace_id: str, key: str, value: str) -> str:
+def _name(ctx: Ctx, workspace_id: str, key: str, value: str, action: str = "") -> str:
     """Nome legível de um ID — só depois de conferir que ele é do espaço da proposta."""
     if m := STEP_REF.match(value):
         return f"(criado no passo {m.group(1)})"
     try:
-        _check_scope(ctx, workspace_id, {key: value})
+        _check_scope(ctx, workspace_id, {key: value}, action)
     except AppError:
         return "(indisponível)"
     row = ctx.one(_NAME_SQL[key], (value,))
@@ -1519,11 +1536,11 @@ def _input(field: Any) -> tuple[str | None, list[str] | None]:
     return {"date": "date", "bool": "checkbox", "number": "number"}.get(kind), None
 
 
-def _display(ctx: Ctx, ws: str, key: str, value: Any) -> str:
+def _display(ctx: Ctx, ws: str, key: str, value: Any, action: str = "") -> str:
     if value is None or value == "" or value == []:
         return "—"
     if key in _NAME_SQL and isinstance(value, str):
-        return _name(ctx, ws, key, value)
+        return _name(ctx, ws, key, value, action)
     labels = OPTION_LABEL.get(key, {})
     if isinstance(value, bool):
         return "sim" if value else "não"
@@ -1569,7 +1586,7 @@ def preview(ctx: Ctx, workspace_id: str, steps: list[dict]) -> dict:
                 "key": key,
                 "label": f.title or key,
                 "value": value,
-                "display": _display(ctx, workspace_id, key, value),
+                "display": _display(ctx, workspace_id, key, value, action.name),
                 "input": kind,
             }
             if options is not None:
@@ -1585,8 +1602,8 @@ def preview(ctx: Ctx, workspace_id: str, steps: list[dict]) -> dict:
         ids = st["params"].get("task_ids")
         if isinstance(ids, list):  # lote: a prévia lista as tarefas que vão mudar
             rows = ctx.all(
-                "SELECT id::text AS id, title, due_date::text AS due FROM tasks "
-                "WHERE id = ANY(%s::uuid[]) AND workspace_id = %s",
+                "SELECT CAST(id AS CHAR) AS id, title, CAST(due_date AS CHAR) AS due FROM tasks "
+                "WHERE id IN %s AND workspace_id = %s",
                 ([i for i in ids if is_uuid(i)], workspace_id),
             )
             by_id = {r["id"]: r for r in rows}
