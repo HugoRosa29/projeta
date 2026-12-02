@@ -1,0 +1,4739 @@
+{
+  "format": "projeta.workspace",
+  "version": 1,
+  "exported_at": "2026-12-02T12:00:00Z",
+  "exporter": "u1",
+  "workspace": {
+    "name": "DIVISÃO DE TESTE",
+    "timezone": "America/Sao_Paulo",
+    "permissions": {
+      "manager": [
+        "project.view_all",
+        "project.create",
+        "project.manage",
+        "task.write",
+        "comment.write",
+        "workspace.invite",
+        "org.view_shared",
+        "okr.manage"
+      ],
+      "member": [
+        "project.view_all",
+        "task.write",
+        "comment.write"
+      ],
+      "viewer": [
+        "project.view_all"
+      ]
+    }
+  },
+  "people": [
+    {
+      "ref": "u1",
+      "matricula": "DEMO-HUGO",
+      "email": "hugo@demo.local",
+      "name": "Hugo (Gestor)",
+      "role": "admin"
+    },
+    {
+      "ref": "u2",
+      "matricula": "DEMO-ANA",
+      "email": "ana@demo.local",
+      "name": "Ana Souza",
+      "role": "manager"
+    },
+    {
+      "ref": "u3",
+      "matricula": "DEMO-BRUNO",
+      "email": "bruno@demo.local",
+      "name": "Bruno Lima",
+      "role": "member"
+    },
+    {
+      "ref": "u4",
+      "matricula": "DEMO-CARLA",
+      "email": "carla@demo.local",
+      "name": "Carla Mendes",
+      "role": "member"
+    },
+    {
+      "ref": "u5",
+      "matricula": "DEMO-DIOGO",
+      "email": "diogo@demo.local",
+      "name": "Diogo Alves",
+      "role": "member"
+    },
+    {
+      "ref": "u6",
+      "matricula": "DEMO-ELISA",
+      "email": "elisa@demo.local",
+      "name": "Elisa Ramos",
+      "role": "viewer"
+    },
+    {
+      "ref": "u7",
+      "matricula": "DEMO-FABIO",
+      "email": "fabio@demo.local",
+      "name": "Fábio Nogueira",
+      "role": "member"
+    },
+    {
+      "ref": "u8",
+      "matricula": "DEMO-GUSTAVO",
+      "email": "gustavo@demo.local",
+      "name": "Gustavo Pires",
+      "role": "manager"
+    },
+    {
+      "ref": "u9",
+      "matricula": "DEMO-HELENA",
+      "email": "helena@demo.local",
+      "name": "Helena Costa",
+      "role": "member"
+    },
+    {
+      "ref": "u10",
+      "matricula": "DEMO-IGOR",
+      "email": "igor@demo.local",
+      "name": "Igor Tavares",
+      "role": "viewer"
+    },
+    {
+      "ref": "u11",
+      "matricula": "DEMO-JULIA",
+      "email": "julia@demo.local",
+      "name": "Júlia Martins",
+      "role": "member"
+    },
+    {
+      "ref": "u12",
+      "matricula": "DEMO-KARINA",
+      "email": "karina@demo.local",
+      "name": "Karina Duarte",
+      "role": "member"
+    },
+    {
+      "ref": "u13",
+      "matricula": "DEMO-LUCAS",
+      "email": "lucas@demo.local",
+      "name": "Lucas Ferreira",
+      "role": "member"
+    },
+    {
+      "ref": "u14",
+      "matricula": "DEMO-MARINA",
+      "email": "marina@demo.local",
+      "name": "Marina Lopes",
+      "role": "manager"
+    }
+  ],
+  "projects": [
+    {
+      "ref": "p1",
+      "pending_invites": [
+        "DEMO-NOVO01"
+      ],
+      "status_notes": [
+        {
+          "author": "u2",
+          "state": "on_track",
+          "done": "Requisitos e escopo aprovados.",
+          "pending": "Arquitetura.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-09-14T15:00:00Z"
+        },
+        {
+          "author": "u2",
+          "state": "on_track",
+          "done": "Protótipo navegável validado com a Ouvidoria.",
+          "pending": "Integração com o SEI.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-10-26T15:00:00Z"
+        },
+        {
+          "author": "u2",
+          "state": "at_risk",
+          "done": "Painel gerencial iniciado.",
+          "pending": "Integração com o SEI.",
+          "blockers": "Credenciais do SEI ainda não liberadas.",
+          "delay_reason": "",
+          "created_at": "2026-11-16T15:00:00Z"
+        },
+        {
+          "author": "u2",
+          "state": "late",
+          "done": "Mock da API permitiu avançar a consulta.",
+          "pending": "Homologação da API do SEI.",
+          "blockers": "Credenciais do ambiente de homologação.",
+          "delay_reason": "Dependência externa do time do SEI atrasou em duas semanas.",
+          "created_at": "2026-11-30T15:00:00Z"
+        }
+      ],
+      "terms": [
+        {
+          "kind": "tap",
+          "content": {
+            "objetivo_estrategico": "Modernizar o atendimento digital da Terracap ao cidadão.",
+            "justificativa": "O atendimento atual é presencial e disperso em vários sistemas, gerando filas e retrabalho.",
+            "objetivos": "Portal único de atendimento com acompanhamento de processos em tempo real.",
+            "escopo": "Portal web, integração com o SEI, notificações por e-mail e painel gerencial.",
+            "nao_escopo": "Aplicativo móvel nativo e migração de processos anteriores a 2020.",
+            "beneficios": "Redução de 40% no tempo médio de atendimento e menos deslocamentos.",
+            "grandes_entregas": "Protótipo validado; Portal em homologação; Portal em produção.",
+            "partes_interessadas": "Diretoria de Atendimento, DITEC, Ouvidoria, cidadãos.",
+            "premissas": "Equipe dedicada de 6 pessoas; acesso ao SEI garantido.",
+            "restricoes": "Orçamento fixo; janela de implantação em fevereiro.",
+            "custo_estimado": "R$ 480.000,00",
+            "data_inicio": "2026-08-03",
+            "data_termino": "2027-03-31"
+          },
+          "version": 2,
+          "updated_by": "u2",
+          "updated_at": "2026-08-14T14:00:00Z"
+        }
+      ],
+      "sprints": [],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "API do SEI indisponível em homologação",
+          "cause": "Credenciais não liberadas pelo time do SEI.",
+          "effect": "Atraso na integração e na homologação final.",
+          "category": "external",
+          "probability": 5,
+          "impact": 4,
+          "affects": [
+            "schedule",
+            "scope"
+          ],
+          "strategy": "escalate",
+          "response": "Escalar à DITEC e acordar prazo formal com o SEI.",
+          "contingency": "Usar mock da API para avançar o desenvolvimento.",
+          "trigger_signal": "Chamado sem resposta por 5 dias úteis.",
+          "owner": "u2",
+          "response_due": "2026-12-09",
+          "status": "responding",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 3,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 2,
+          "kind": "threat",
+          "title": "Perda de pessoa-chave da equipe",
+          "cause": "Equipe pequena com conhecimento concentrado.",
+          "effect": "Perda de ritmo e de conhecimento do domínio.",
+          "category": "management",
+          "probability": 2,
+          "impact": 5,
+          "affects": [
+            "schedule",
+            "quality"
+          ],
+          "strategy": "mitigate",
+          "response": "Documentar decisões e revezar em pares.",
+          "contingency": "Realocar analista da DITEC.",
+          "trigger_signal": "Pedido de transferência ou férias longas.",
+          "owner": "u2",
+          "response_due": "2027-01-15",
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 3,
+          "kind": "threat",
+          "title": "Estouro do orçamento de infraestrutura",
+          "cause": "Estimativa de consumo de nuvem sem histórico.",
+          "effect": "Custo acima do previsto.",
+          "category": "commercial",
+          "probability": 3,
+          "impact": 4,
+          "affects": [
+            "cost"
+          ],
+          "strategy": "transfer",
+          "response": "Contratar teto de consumo com o fornecedor.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u2",
+          "response_due": "2026-12-20",
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 4,
+          "kind": "threat",
+          "title": "Falha de segurança no teste de invasão",
+          "cause": "Autenticação nova ainda sem revisão externa.",
+          "effect": "Retrabalho antes do go-live.",
+          "category": "technical",
+          "probability": 3,
+          "impact": 5,
+          "affects": [
+            "quality",
+            "schedule"
+          ],
+          "strategy": "avoid",
+          "response": "Antecipar revisão de segurança para dezembro.",
+          "contingency": "Adiar o go-live até a correção.",
+          "trigger_signal": "Achado crítico no relatório.",
+          "owner": "u5",
+          "response_due": "2027-01-08",
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 5,
+          "kind": "opportunity",
+          "title": "Reuso do módulo de protocolo da Ouvidoria",
+          "cause": "Ouvidoria já tem módulo pronto.",
+          "effect": "Economia de ~3 semanas.",
+          "category": "technical",
+          "probability": 3,
+          "impact": 4,
+          "affects": [
+            "schedule",
+            "cost"
+          ],
+          "strategy": "exploit",
+          "response": "Reunião técnica para avaliar reaproveitamento.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u3",
+          "response_due": "2026-12-12",
+          "status": "responding",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 6,
+          "kind": "threat",
+          "title": "Mudança de escopo pela nova Diretoria",
+          "cause": "Nova diretoria assume em janeiro.",
+          "effect": "Reabertura do TAP.",
+          "category": "management",
+          "probability": 2,
+          "impact": 3,
+          "affects": [
+            "scope"
+          ],
+          "strategy": "accept",
+          "response": "Reavaliar no marco de homologação.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u2",
+          "response_due": null,
+          "status": "closed",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 2,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 7,
+          "kind": "threat",
+          "title": "Janela de manutenção do datacenter na virada",
+          "cause": "Manutenção programada em fevereiro.",
+          "effect": "Go-live adiado.",
+          "category": "external",
+          "probability": 4,
+          "impact": 2,
+          "affects": [
+            "schedule"
+          ],
+          "strategy": "mitigate",
+          "response": "Agendar o go-live fora da janela.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u5",
+          "response_due": null,
+          "status": "occurred",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 2,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAFElEQVR4nGNQiFlBEmIY1TAoNAAANpykQdsbm5QAAAAASUVORK5CYII="
+      },
+      "folder": "f1",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DIRAU"
+        },
+        {
+          "name": "Orçamento",
+          "value": "R$ 480 mil"
+        },
+        {
+          "name": "Criticidade",
+          "value": "Alta"
+        },
+        {
+          "name": "Programa",
+          "value": "Terracap Digital"
+        }
+      ],
+      "progress": 48,
+      "status": "active",
+      "phase": "execution",
+      "approach": "waterfall",
+      "sei_process": "00390-00001234/2026-11",
+      "external_ref": "Demanda 2026/041",
+      "name": "Portal de Atendimento ao Cidadão",
+      "description": "Portal único para o cidadão abrir e acompanhar pedidos, integrado ao SEI.\n\n**Projeto formal** (PMBOK): TAP aprovado, fases, marcos, riscos e notas semanais.",
+      "summary": "Portal único de atendimento digital, do protótipo à produção.",
+      "responsible": "Ana Souza",
+      "requester": "Diretoria de Atendimento",
+      "created_by": "u1",
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u2",
+          "roles": [
+            "gp",
+            "po"
+          ]
+        },
+        {
+          "person": "u3",
+          "roles": [
+            "an",
+            "as"
+          ]
+        },
+        {
+          "person": "u4",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u11",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u5",
+          "roles": [
+            "qa",
+            "se"
+          ]
+        },
+        {
+          "person": "u6",
+          "roles": []
+        },
+        {
+          "person": "u1",
+          "roles": [
+            "gp"
+          ]
+        }
+      ],
+      "last_risk_number": 7
+    },
+    {
+      "ref": "p2",
+      "pending_invites": [],
+      "status_notes": [
+        {
+          "author": "u3",
+          "state": "on_track",
+          "done": "Sprint 2 entregou a busca.",
+          "pending": "Filtros.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-10-30T15:00:00Z"
+        },
+        {
+          "author": "u3",
+          "state": "at_risk",
+          "done": "Filtros quase prontos.",
+          "pending": "Monitoramento.",
+          "blockers": "Acesso ao Grafana.",
+          "delay_reason": "",
+          "created_at": "2026-11-27T15:00:00Z"
+        }
+      ],
+      "terms": [],
+      "sprints": [
+        {
+          "ref": "s1",
+          "number": 1,
+          "name": "Sprint 1 — Fundação",
+          "goal": "Modelo de dados e carga inicial.",
+          "start_date": "2026-10-05",
+          "end_date": "2026-10-16",
+          "status": "closed",
+          "capacity_minutes": 4800,
+          "summary": {
+            "committed": 3,
+            "completed": 3
+          },
+          "started_at": "2026-10-05T12:00:00Z",
+          "closed_at": "2026-10-16T21:00:00Z"
+        },
+        {
+          "ref": "s2",
+          "number": 2,
+          "name": "Sprint 2 — Catálogo",
+          "goal": "Consulta de imóveis.",
+          "start_date": "2026-10-19",
+          "end_date": "2026-10-30",
+          "status": "closed",
+          "capacity_minutes": 4800,
+          "summary": {
+            "committed": 3,
+            "completed": 2
+          },
+          "started_at": "2026-10-19T12:00:00Z",
+          "closed_at": "2026-10-30T21:00:00Z"
+        },
+        {
+          "ref": "s3",
+          "number": 3,
+          "name": "Sprint 3 — Filtros e exportação",
+          "goal": "Filtros, exportação e monitoramento.",
+          "start_date": "2026-11-23",
+          "end_date": "2026-12-04",
+          "status": "active",
+          "capacity_minutes": 6000,
+          "summary": null,
+          "started_at": "2026-11-23T12:00:00Z",
+          "closed_at": null
+        },
+        {
+          "ref": "s4",
+          "number": 4,
+          "name": "Sprint 4 — Painéis",
+          "goal": "Painel de ocupação e exportação em PDF.",
+          "start_date": "2026-12-07",
+          "end_date": "2026-12-18",
+          "status": "planned",
+          "capacity_minutes": 4800,
+          "summary": null,
+          "started_at": null,
+          "closed_at": null
+        }
+      ],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Qualidade dos dados legados",
+          "cause": "Cadastro antigo com campos livres.",
+          "effect": "Painéis com números incorretos.",
+          "category": "technical",
+          "probability": 4,
+          "impact": 3,
+          "affects": [
+            "quality"
+          ],
+          "strategy": "mitigate",
+          "response": "Regras de validação e carga em lotes com conferência.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u3",
+          "response_due": "2026-12-11",
+          "status": "responding",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u2",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 2,
+          "kind": "opportunity",
+          "title": "Parceria com a Secretaria de Fazenda",
+          "cause": "Interesse em compartilhar a base de IPTU.",
+          "effect": "Painéis mais ricos.",
+          "category": "commercial",
+          "probability": 2,
+          "impact": 4,
+          "affects": [
+            "scope"
+          ],
+          "strategy": "enhance",
+          "response": "",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u2",
+          "response_due": null,
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u2",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 3,
+          "kind": "threat",
+          "title": "Acesso ao Grafana corporativo negado",
+          "cause": "",
+          "effect": "",
+          "category": "external",
+          "probability": 3,
+          "impact": 2,
+          "affects": [
+            "schedule"
+          ],
+          "strategy": "accept",
+          "response": "",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u5",
+          "response_due": null,
+          "status": "occurred",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u2",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGOQaEkgCTGMahgUGgD4MI3B9jZQGgAAAABJRU5ErkJggg=="
+      },
+      "folder": "f2",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DIMOB"
+        },
+        {
+          "name": "Criticidade",
+          "value": "Média"
+        }
+      ],
+      "progress": null,
+      "status": "active",
+      "phase": null,
+      "approach": "agile",
+      "sei_process": null,
+      "external_ref": "Demanda 2026/087",
+      "name": "Plataforma de Dados Imobiliários",
+      "description": "Base única de imóveis com catálogo, filtros e painéis para a gestão.\n\nProjeto **ágil** em sprints de duas semanas.",
+      "summary": "Base única de imóveis com painéis para a gestão.",
+      "responsible": "Bruno Lima",
+      "requester": "Diretoria Imobiliária",
+      "created_by": "u2",
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u2",
+          "roles": [
+            "gp"
+          ]
+        },
+        {
+          "person": "u3",
+          "roles": [
+            "po",
+            "an"
+          ]
+        },
+        {
+          "person": "u4",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u9",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u5",
+          "roles": [
+            "ei"
+          ]
+        },
+        {
+          "person": "u10",
+          "roles": []
+        }
+      ],
+      "last_risk_number": 3
+    },
+    {
+      "ref": "p3",
+      "pending_invites": [],
+      "status_notes": [],
+      "terms": [
+        {
+          "kind": "tep",
+          "version": 1,
+          "updated_by": "u1",
+          "updated_at": "2026-07-31T12:00:00Z",
+          "content": {
+            "objetivo_estrategico": "Reduzir custo e risco da infraestrutura.",
+            "objetivos": "Migrar 100% dos compartilhamentos.",
+            "escopo": "Arquivos departamentais.",
+            "grandes_entregas": "Dados migrados; servidor desligado.",
+            "custo_real": "R$ 38.000,00",
+            "data_inicio": "2026-02-09",
+            "data_termino": "2026-07-31",
+            "encerramento": "Encerrado no prazo, sem perda de dados."
+          }
+        }
+      ],
+      "sprints": [],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Perda de arquivos na cópia",
+          "cause": "",
+          "effect": "",
+          "category": "technical",
+          "probability": 2,
+          "impact": 5,
+          "affects": [
+            "scope",
+            "quality"
+          ],
+          "strategy": "mitigate",
+          "response": "Checksum e cópia dupla.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u5",
+          "response_due": null,
+          "status": "closed",
+          "reviewed_at": "2026-06-30T12:00:00Z",
+          "version": 2,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGNISMgjCTGMahgUGgBT16nhxrMvTgAAAABJRU5ErkJggg=="
+      },
+      "folder": "f3",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DITEC"
+        }
+      ],
+      "progress": 100,
+      "status": "archived",
+      "phase": "closing",
+      "approach": "waterfall",
+      "sei_process": "00390-00000555/2026-02",
+      "external_ref": "",
+      "name": "Migração do Servidor de Arquivos",
+      "description": "Projeto encerrado e arquivado: mostra o filtro de arquivados e o histórico preservado.",
+      "summary": "Servidor de arquivos legado migrado para a nuvem.",
+      "responsible": "Diogo Alves",
+      "requester": "DITEC",
+      "created_by": "u1",
+      "created_at": "2026-02-02T12:00:00Z",
+      "updated_at": "2026-07-31T12:00:00Z",
+      "members": [
+        {
+          "person": "u1",
+          "roles": [
+            "gp"
+          ]
+        },
+        {
+          "person": "u5",
+          "roles": [
+            "ei",
+            "ex"
+          ]
+        }
+      ],
+      "last_risk_number": 1
+    },
+    {
+      "ref": "p4",
+      "pending_invites": [],
+      "status_notes": [
+        {
+          "author": "u14",
+          "state": "on_track",
+          "done": "AS-IS concluído.",
+          "pending": "TO-BE e requisitos.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "author": "u14",
+          "state": "on_track",
+          "done": "TO-BE em 45%.",
+          "pending": "Plano do projeto.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-11-27T15:00:00Z"
+        }
+      ],
+      "terms": [
+        {
+          "kind": "tap",
+          "version": 1,
+          "updated_by": "u14",
+          "updated_at": "2026-10-30T12:00:00Z",
+          "content": {
+            "objetivo_estrategico": "Acelerar a regularização fundiária no DF.",
+            "justificativa": "Processo 100% em papel, com média de 14 meses.",
+            "objetivos": "Requerimento online e acompanhamento em tempo real.",
+            "escopo": "Requerimento, documentos, integração com cartório.",
+            "nao_escopo": "Georreferenciamento.",
+            "beneficios": "Reduzir o prazo médio para 6 meses.",
+            "grandes_entregas": "Plano; requerimento online; integração.",
+            "partes_interessadas": "DIREG, cartórios, moradores.",
+            "premissas": "Cartório disponibiliza API.",
+            "restricoes": "LGPD; orçamento anual.",
+            "custo_estimado": "R$ 620.000,00",
+            "data_inicio": "2026-10-19",
+            "data_termino": "2027-04-30"
+          }
+        }
+      ],
+      "sprints": [],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Cartório sem API disponível",
+          "cause": "Cartórios usam sistemas próprios.",
+          "effect": "Integração manual.",
+          "category": "external",
+          "probability": 4,
+          "impact": 4,
+          "affects": [
+            "scope",
+            "schedule"
+          ],
+          "strategy": "mitigate",
+          "response": "Prova de conceito com um cartório piloto.",
+          "contingency": "Envio por lote assinado.",
+          "trigger_signal": "Sem retorno até 15/12.",
+          "owner": "u13",
+          "response_due": "2026-12-15",
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u14",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 2,
+          "kind": "threat",
+          "title": "Dados pessoais sensíveis (LGPD)",
+          "cause": "Documentos com dados de moradores.",
+          "effect": "Sanção e retrabalho.",
+          "category": "management",
+          "probability": 2,
+          "impact": 5,
+          "affects": [
+            "quality"
+          ],
+          "strategy": "avoid",
+          "response": "Revisão do encarregado de dados desde o desenho.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u5",
+          "response_due": "2026-12-18",
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u14",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 3,
+          "kind": "opportunity",
+          "title": "Patrocínio do programa federal",
+          "cause": "Edital federal de regularização aberto.",
+          "effect": "Recursos extras.",
+          "category": "commercial",
+          "probability": 3,
+          "impact": 4,
+          "affects": [
+            "cost"
+          ],
+          "strategy": "share",
+          "response": "Submeter proposta conjunta com a SEDUH.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u14",
+          "response_due": null,
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u14",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAFElEQVR4nGNYkaFBEmIY1TAoNAAAfFKvgZYNGrIAAAAASUVORK5CYII="
+      },
+      "folder": "f1",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DIREG"
+        },
+        {
+          "name": "Orçamento",
+          "value": "R$ 620 mil"
+        },
+        {
+          "name": "Criticidade",
+          "value": "Alta"
+        }
+      ],
+      "progress": 15,
+      "status": "active",
+      "phase": "planning",
+      "approach": "waterfall",
+      "sei_process": "00390-00002002/2026-10",
+      "external_ref": "Demanda 2026/102",
+      "name": "Regularização Fundiária Digital",
+      "description": "Digitalizar o fluxo de regularização fundiária, do requerimento ao título.",
+      "summary": "Requerimento online e acompanhamento da regularização.",
+      "responsible": "Marina Lopes",
+      "requester": "Diretoria de Regularização",
+      "created_by": "u14",
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u14",
+          "roles": [
+            "gp"
+          ]
+        },
+        {
+          "person": "u12",
+          "roles": [
+            "po"
+          ]
+        },
+        {
+          "person": "u7",
+          "roles": [
+            "an"
+          ]
+        },
+        {
+          "person": "u13",
+          "roles": [
+            "as"
+          ]
+        },
+        {
+          "person": "u9",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u5",
+          "roles": [
+            "se"
+          ]
+        }
+      ],
+      "last_risk_number": 3
+    },
+    {
+      "ref": "p5",
+      "pending_invites": [],
+      "status_notes": [
+        {
+          "author": "u8",
+          "state": "on_track",
+          "done": "Sprint 1 completa.",
+          "pending": "Fotos e GPS.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-11-06T15:00:00Z"
+        },
+        {
+          "author": "u8",
+          "state": "at_risk",
+          "done": "Fotos e GPS entregues.",
+          "pending": "Modo offline.",
+          "blockers": "Sincronização com conflitos de edição.",
+          "delay_reason": "",
+          "created_at": "2026-11-27T15:00:00Z"
+        }
+      ],
+      "terms": [],
+      "sprints": [
+        {
+          "ref": "s5",
+          "number": 1,
+          "name": "Sprint 1 — Login e vistorias",
+          "goal": "Fiscal entra e registra uma vistoria.",
+          "start_date": "2026-10-26",
+          "end_date": "2026-11-06",
+          "status": "closed",
+          "capacity_minutes": 4800,
+          "summary": {
+            "committed": 3,
+            "completed": 3
+          },
+          "started_at": "2026-10-26T12:00:00Z",
+          "closed_at": "2026-11-06T21:00:00Z"
+        },
+        {
+          "ref": "s6",
+          "number": 2,
+          "name": "Sprint 2 — Fotos e GPS",
+          "goal": "Anexar fotos georreferenciadas.",
+          "start_date": "2026-11-09",
+          "end_date": "2026-11-20",
+          "status": "closed",
+          "capacity_minutes": 4800,
+          "summary": {
+            "committed": 3,
+            "completed": 2
+          },
+          "started_at": "2026-11-09T12:00:00Z",
+          "closed_at": "2026-11-20T21:00:00Z"
+        },
+        {
+          "ref": "s7",
+          "number": 3,
+          "name": "Sprint 3 — Modo offline",
+          "goal": "Registrar sem internet e sincronizar depois.",
+          "start_date": "2026-11-23",
+          "end_date": "2026-12-04",
+          "status": "active",
+          "capacity_minutes": 4800,
+          "summary": null,
+          "started_at": "2026-11-23T12:00:00Z",
+          "closed_at": null
+        },
+        {
+          "ref": "s8",
+          "number": 4,
+          "name": "Sprint 4 — Assinatura e piloto",
+          "goal": "Assinatura digital e piloto com 10 fiscais.",
+          "start_date": "2026-12-07",
+          "end_date": "2026-12-18",
+          "status": "planned",
+          "capacity_minutes": 4800,
+          "summary": null,
+          "started_at": null,
+          "closed_at": null
+        }
+      ],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Aparelhos dos fiscais sem memória",
+          "cause": "Celulares antigos, 2 GB de RAM.",
+          "effect": "App lento ou travando.",
+          "category": "technical",
+          "probability": 4,
+          "impact": 3,
+          "affects": [
+            "quality"
+          ],
+          "strategy": "mitigate",
+          "response": "Compressão de fotos e testes em aparelhos antigos.",
+          "contingency": "Comprar 15 aparelhos.",
+          "trigger_signal": "",
+          "owner": "u11",
+          "response_due": "2026-12-04",
+          "status": "responding",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u8",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 2,
+          "kind": "threat",
+          "title": "Conflito de sincronização offline",
+          "cause": "Dois fiscais na mesma vistoria.",
+          "effect": "Perda de registro.",
+          "category": "technical",
+          "probability": 3,
+          "impact": 4,
+          "affects": [
+            "quality",
+            "scope"
+          ],
+          "strategy": "mitigate",
+          "response": "Regra de resolução e histórico.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u13",
+          "response_due": "2026-12-04",
+          "status": "responding",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u8",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 3,
+          "kind": "threat",
+          "title": "Resistência dos fiscais ao app",
+          "cause": "Hábito com o formulário em papel.",
+          "effect": "Baixa adesão.",
+          "category": "management",
+          "probability": 3,
+          "impact": 3,
+          "affects": [
+            "scope"
+          ],
+          "strategy": "mitigate",
+          "response": "Piloto com fiscais voluntários e treinamento.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u12",
+          "response_due": null,
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u8",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 4,
+          "kind": "opportunity",
+          "title": "Reuso do app em outras diretorias",
+          "cause": "",
+          "effect": "Escala com custo baixo.",
+          "category": "commercial",
+          "probability": 2,
+          "impact": 3,
+          "affects": [
+            "cost"
+          ],
+          "strategy": "enhance",
+          "response": "",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u8",
+          "response_due": null,
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u8",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAFElEQVR4nGM44eBAEmIY1TAoNAAAQcq4gSBD8uQAAAAASUVORK5CYII="
+      },
+      "folder": "f4",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DIFIS"
+        },
+        {
+          "name": "Criticidade",
+          "value": "Alta"
+        },
+        {
+          "name": "Plataforma",
+          "value": "Android"
+        }
+      ],
+      "progress": null,
+      "status": "active",
+      "phase": "execution",
+      "approach": "agile",
+      "sei_process": null,
+      "external_ref": "Demanda 2026/066",
+      "name": "App de Fiscalização em Campo",
+      "description": "Aplicativo para fiscais registrarem vistorias com foto, GPS e assinatura.",
+      "summary": "Vistorias digitais com foto e GPS, funcionando sem internet.",
+      "responsible": "Gustavo Pires",
+      "requester": "Diretoria de Fiscalização",
+      "created_by": "u8",
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u8",
+          "roles": [
+            "gp"
+          ]
+        },
+        {
+          "person": "u12",
+          "roles": [
+            "po"
+          ]
+        },
+        {
+          "person": "u4",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u13",
+          "roles": [
+            "ex",
+            "as"
+          ]
+        },
+        {
+          "person": "u11",
+          "roles": [
+            "qa"
+          ]
+        },
+        {
+          "person": "u6",
+          "roles": []
+        }
+      ],
+      "last_risk_number": 4
+    },
+    {
+      "ref": "p6",
+      "pending_invites": [],
+      "status_notes": [
+        {
+          "author": "u5",
+          "state": "late",
+          "done": "Controladora configurada.",
+          "pending": "Lote 2.",
+          "blockers": "Obra em Taguatinga.",
+          "delay_reason": "Obra predial atrasou o lote 2 em 3 semanas.",
+          "created_at": "2026-10-30T15:00:00Z"
+        },
+        {
+          "author": "u5",
+          "state": "at_risk",
+          "done": "Lote 2 concluído.",
+          "pending": "Medição e aceite.",
+          "blockers": "Pontos cegos em 2 unidades.",
+          "delay_reason": "",
+          "created_at": "2026-11-27T15:00:00Z"
+        }
+      ],
+      "terms": [],
+      "sprints": [],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Obras prediais atrasam a instalação",
+          "cause": "",
+          "effect": "",
+          "category": "external",
+          "probability": 4,
+          "impact": 3,
+          "affects": [
+            "schedule"
+          ],
+          "strategy": "accept",
+          "response": "",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u5",
+          "response_due": null,
+          "status": "occurred",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 3,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 2,
+          "kind": "threat",
+          "title": "Fornecedor não corrige pontos cegos no prazo",
+          "cause": "",
+          "effect": "",
+          "category": "commercial",
+          "probability": 3,
+          "impact": 4,
+          "affects": [
+            "schedule",
+            "quality"
+          ],
+          "strategy": "transfer",
+          "response": "Acionar cláusula de SLA do contrato.",
+          "contingency": "Glosa na medição final.",
+          "trigger_signal": "",
+          "owner": "u5",
+          "response_due": "2026-12-11",
+          "status": "responding",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        },
+        {
+          "number": 3,
+          "kind": "threat",
+          "title": "Interferência com redes vizinhas",
+          "cause": "",
+          "effect": "",
+          "category": "technical",
+          "probability": 2,
+          "impact": 2,
+          "affects": [
+            "quality"
+          ],
+          "strategy": "mitigate",
+          "response": "Plano de canais.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u7",
+          "response_due": null,
+          "status": "closed",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 2,
+          "created_by": "u1",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAFElEQVR4nGOwsZlGEmIY1TAoNAAApyeX4THqPKEAAAAASUVORK5CYII="
+      },
+      "folder": "f3",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DITEC"
+        },
+        {
+          "name": "Orçamento",
+          "value": "R$ 1,2 mi"
+        },
+        {
+          "name": "Contrato",
+          "value": "CT 088/2026"
+        }
+      ],
+      "progress": 82,
+      "status": "active",
+      "phase": "monitoring",
+      "approach": "waterfall",
+      "sei_process": "00390-00000911/2026-05",
+      "external_ref": "Pregão 14/2026",
+      "name": "Modernização da Rede Wi-Fi das Unidades",
+      "description": "Troca dos pontos de acesso das 12 unidades e monitoramento centralizado.",
+      "summary": "Wi-Fi novo em 12 unidades com monitoramento central.",
+      "responsible": "Diogo Alves",
+      "requester": "DITEC",
+      "created_by": "u1",
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u5",
+          "roles": [
+            "gp",
+            "ei"
+          ]
+        },
+        {
+          "person": "u7",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u11",
+          "roles": [
+            "qa"
+          ]
+        },
+        {
+          "person": "u1",
+          "roles": []
+        },
+        {
+          "person": "u10",
+          "roles": []
+        }
+      ],
+      "last_risk_number": 3
+    },
+    {
+      "ref": "p7",
+      "pending_invites": [
+        "DEMO-NOVO02",
+        "DEMO-NOVO03"
+      ],
+      "status_notes": [
+        {
+          "author": "u14",
+          "state": "on_track",
+          "done": "Abertura realizada.",
+          "pending": "TAP e benchmark.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-11-27T15:00:00Z"
+        }
+      ],
+      "terms": [
+        {
+          "kind": "tap",
+          "version": 1,
+          "updated_by": "u14",
+          "updated_at": "2026-12-02T12:00:00Z",
+          "content": {
+            "objetivo_estrategico": "Dar transparência e agilidade às compras.",
+            "justificativa": "Sistema atual não atende à Lei 14.133.",
+            "objetivos": "Novo sistema de licitações.",
+            "escopo": "Em elaboração.",
+            "custo_estimado": "A definir",
+            "data_inicio": "2026-11-25"
+          }
+        }
+      ],
+      "sprints": [],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Escopo indefinido na abertura",
+          "cause": "",
+          "effect": "",
+          "category": "management",
+          "probability": 4,
+          "impact": 3,
+          "affects": [
+            "scope",
+            "schedule"
+          ],
+          "strategy": "mitigate",
+          "response": "Benchmark e oficinas antes do TAP.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u14",
+          "response_due": "2026-12-18",
+          "status": "open",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 1,
+          "created_by": "u14",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGOo0OghCTGMahgUGgBYWKjB1Ebr6AAAAABJRU5ErkJggg=="
+      },
+      "folder": "f1",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "DIJUR"
+        },
+        {
+          "name": "Criticidade",
+          "value": "Média"
+        }
+      ],
+      "progress": 5,
+      "status": "active",
+      "phase": "initiation",
+      "approach": "waterfall",
+      "sei_process": null,
+      "external_ref": "Demanda 2026/131",
+      "name": "Novo Sistema de Licitações",
+      "description": "Substituir o sistema de licitações legado, em iniciação.",
+      "summary": "Sistema de licitações aderente à Lei 14.133.",
+      "responsible": "Marina Lopes",
+      "requester": "Comissão de Licitação",
+      "created_by": "u14",
+      "created_at": "2026-11-23T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u14",
+          "roles": [
+            "gp"
+          ]
+        },
+        {
+          "person": "u12",
+          "roles": [
+            "po"
+          ]
+        },
+        {
+          "person": "u7",
+          "roles": [
+            "an"
+          ]
+        }
+      ],
+      "last_risk_number": 1
+    },
+    {
+      "ref": "p8",
+      "pending_invites": [],
+      "status_notes": [
+        {
+          "author": "u3",
+          "state": "on_track",
+          "done": "Painel em uso há 2 meses.",
+          "pending": "Documentação final.",
+          "blockers": "",
+          "delay_reason": "",
+          "created_at": "2026-11-27T15:00:00Z"
+        }
+      ],
+      "terms": [
+        {
+          "kind": "tep",
+          "version": 1,
+          "updated_by": "u3",
+          "updated_at": "2026-12-02T12:00:00Z",
+          "content": {
+            "objetivo_estrategico": "Decisões com dados.",
+            "objetivos": "Painel executivo mensal.",
+            "escopo": "12 indicadores.",
+            "grandes_entregas": "Painel em produção; treinamento.",
+            "custo_real": "R$ 42.000,00",
+            "data_inicio": "2026-08-17",
+            "data_termino": "2026-12-10",
+            "encerramento": "Em encerramento: falta a documentação final."
+          }
+        }
+      ],
+      "sprints": [
+        {
+          "ref": "s9",
+          "number": 1,
+          "name": "Sprint 1 — Indicadores",
+          "goal": "Cálculo dos 12 indicadores.",
+          "start_date": "2026-08-17",
+          "end_date": "2026-08-28",
+          "status": "closed",
+          "capacity_minutes": 3600,
+          "summary": {
+            "committed": 2,
+            "completed": 2
+          },
+          "started_at": "2026-08-17T12:00:00Z",
+          "closed_at": "2026-08-28T21:00:00Z"
+        },
+        {
+          "ref": "s10",
+          "number": 2,
+          "name": "Sprint 2 — Painel",
+          "goal": "Painel navegável.",
+          "start_date": "2026-08-31",
+          "end_date": "2026-09-11",
+          "status": "closed",
+          "capacity_minutes": 3600,
+          "summary": {
+            "committed": 2,
+            "completed": 2
+          },
+          "started_at": "2026-08-31T12:00:00Z",
+          "closed_at": "2026-09-11T21:00:00Z"
+        }
+      ],
+      "risks": [
+        {
+          "number": 1,
+          "kind": "threat",
+          "title": "Fonte de dados muda de formato",
+          "cause": "",
+          "effect": "",
+          "category": "technical",
+          "probability": 2,
+          "impact": 3,
+          "affects": [
+            "quality"
+          ],
+          "strategy": "mitigate",
+          "response": "Validação na carga.",
+          "contingency": "",
+          "trigger_signal": "",
+          "owner": "u9",
+          "response_due": null,
+          "status": "closed",
+          "reviewed_at": "2026-11-26T12:00:00Z",
+          "version": 2,
+          "created_by": "u2",
+          "created_at": "2026-10-03T12:00:00Z",
+          "updated_at": "2026-11-26T12:00:00Z"
+        }
+      ],
+      "cover": {
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGMQqeghCTGMahgUGgBu4p2Bs/pO7gAAAABJRU5ErkJggg=="
+      },
+      "folder": "f2",
+      "attributes": [
+        {
+          "name": "Diretoria",
+          "value": "PRESI"
+        }
+      ],
+      "progress": null,
+      "status": "active",
+      "phase": "closing",
+      "approach": "agile",
+      "sei_process": null,
+      "external_ref": "",
+      "name": "Painel de Indicadores da Diretoria",
+      "description": "Painel executivo com os indicadores mensais da Diretoria Colegiada.",
+      "summary": "Indicadores executivos atualizados automaticamente.",
+      "responsible": "Bruno Lima",
+      "requester": "Diretoria Colegiada",
+      "created_by": "u2",
+      "created_at": "2026-08-10T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "members": [
+        {
+          "person": "u3",
+          "roles": [
+            "gp",
+            "po"
+          ]
+        },
+        {
+          "person": "u9",
+          "roles": [
+            "ex"
+          ]
+        },
+        {
+          "person": "u2",
+          "roles": []
+        }
+      ],
+      "last_risk_number": 1
+    }
+  ],
+  "folders": [
+    {
+      "ref": "f1",
+      "name": "Projetos Estratégicos",
+      "position": 0
+    },
+    {
+      "ref": "f2",
+      "name": "Dados e Analytics",
+      "position": 1
+    },
+    {
+      "ref": "f3",
+      "name": "Infraestrutura",
+      "position": 2
+    },
+    {
+      "ref": "f4",
+      "name": "Fiscalização",
+      "position": 3
+    }
+  ],
+  "objectives": [
+    {
+      "period": "2026-T4",
+      "title": "Atender o cidadão de forma digital e rápida",
+      "description": "Reduzir filas e tempo de resposta.",
+      "owner": "u2",
+      "position": 1,
+      "created_by": "u1",
+      "created_at": "2026-09-28T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "key_results": [
+        {
+          "title": "Reduzir o tempo médio de atendimento de 15 para 9 dias",
+          "owner": "u2",
+          "kind": "number",
+          "start_value": 15,
+          "target_value": 9,
+          "current_value": 12,
+          "unit": "dias",
+          "project": null,
+          "confidence": "at_risk",
+          "last_checkin_at": "2026-11-30T12:00:00Z",
+          "position": 1,
+          "cost": 0,
+          "checkins": [
+            {
+              "author": "u2",
+              "value": 15,
+              "progress": 0,
+              "confidence": "on_track",
+              "note": "Linha de base.",
+              "created_at": "2026-10-05T12:00:00Z"
+            },
+            {
+              "author": "u2",
+              "value": 13,
+              "progress": 33,
+              "confidence": "on_track",
+              "note": "Ganho com o protótipo.",
+              "created_at": "2026-11-02T12:00:00Z"
+            },
+            {
+              "author": "u2",
+              "value": 12,
+              "progress": 50,
+              "confidence": "at_risk",
+              "note": "Integração com o SEI parada.",
+              "created_at": "2026-11-30T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Entregar o Portal de Atendimento",
+          "owner": "u2",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 48,
+          "unit": "%",
+          "project": "p1",
+          "confidence": "at_risk",
+          "last_checkin_at": "2026-11-30T12:00:00Z",
+          "position": 2,
+          "cost": 480000,
+          "checkins": [
+            {
+              "author": "u2",
+              "value": 30,
+              "progress": 30,
+              "confidence": "on_track",
+              "note": "Protótipo.",
+              "created_at": "2026-10-26T12:00:00Z"
+            },
+            {
+              "author": "u2",
+              "value": 48,
+              "progress": 48,
+              "confidence": "at_risk",
+              "note": "Atraso na integração.",
+              "created_at": "2026-11-30T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Alcançar 80% de satisfação no piloto",
+          "owner": "u3",
+          "kind": "number",
+          "start_value": 40,
+          "target_value": 80,
+          "current_value": 58,
+          "unit": "%",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": "2026-11-30T12:00:00Z",
+          "position": 3,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u3",
+              "value": 50,
+              "progress": 25,
+              "confidence": "on_track",
+              "note": "Piloto com 120 pessoas.",
+              "created_at": "2026-11-20T12:00:00Z"
+            },
+            {
+              "author": "u3",
+              "value": 58,
+              "progress": 45,
+              "confidence": "on_track",
+              "note": "Ajustes de usabilidade.",
+              "created_at": "2026-11-30T12:00:00Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "period": "2026-T4",
+      "title": "Decidir com dados confiáveis",
+      "description": "Base única de imóveis e painéis.",
+      "owner": "u3",
+      "position": 2,
+      "created_by": "u1",
+      "created_at": "2026-09-28T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "key_results": [
+        {
+          "title": "Cobrir 100% dos imóveis na base única",
+          "owner": "u3",
+          "kind": "number",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 72,
+          "unit": "%",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": "2026-11-27T12:00:00Z",
+          "position": 1,
+          "cost": 90000,
+          "checkins": [
+            {
+              "author": "u3",
+              "value": 40,
+              "progress": 40,
+              "confidence": "on_track",
+              "note": "Carga inicial.",
+              "created_at": "2026-10-16T12:00:00Z"
+            },
+            {
+              "author": "u3",
+              "value": 72,
+              "progress": 72,
+              "confidence": "on_track",
+              "note": "Catálogo e filtros.",
+              "created_at": "2026-11-27T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Publicar 5 painéis gerenciais",
+          "owner": "u9",
+          "kind": "number",
+          "start_value": 0,
+          "target_value": 5,
+          "current_value": 1,
+          "unit": "painéis",
+          "project": null,
+          "confidence": "off_track",
+          "last_checkin_at": "2026-11-27T12:00:00Z",
+          "position": 2,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u9",
+              "value": 1,
+              "progress": 20,
+              "confidence": "off_track",
+              "note": "Só um painel pronto.",
+              "created_at": "2026-11-27T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Entregar a Plataforma de Dados",
+          "owner": "u3",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 60,
+          "unit": "%",
+          "project": "p2",
+          "confidence": "on_track",
+          "last_checkin_at": null,
+          "position": 3,
+          "cost": 150000,
+          "checkins": []
+        },
+        {
+          "title": "Encerrar o Painel da Diretoria",
+          "owner": "u3",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 95,
+          "unit": "%",
+          "project": "p8",
+          "confidence": "on_track",
+          "last_checkin_at": null,
+          "position": 4,
+          "cost": null,
+          "checkins": []
+        }
+      ]
+    },
+    {
+      "period": "2026-T4",
+      "title": "Fiscalizar com agilidade",
+      "description": "Vistorias digitais em campo.",
+      "owner": "u8",
+      "position": 3,
+      "created_by": "u1",
+      "created_at": "2026-09-28T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "key_results": [
+        {
+          "title": "Fiscais usando o app",
+          "owner": "u8",
+          "kind": "number",
+          "start_value": 0,
+          "target_value": 40,
+          "current_value": 0,
+          "unit": "fiscais",
+          "project": null,
+          "confidence": "at_risk",
+          "last_checkin_at": "2026-11-27T12:00:00Z",
+          "position": 1,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u8",
+              "value": 0,
+              "progress": 0,
+              "confidence": "at_risk",
+              "note": "Piloto em dezembro.",
+              "created_at": "2026-11-27T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Tempo de registro da vistoria",
+          "owner": "u12",
+          "kind": "number",
+          "start_value": 45,
+          "target_value": 10,
+          "current_value": 18,
+          "unit": "min",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": "2026-11-20T12:00:00Z",
+          "position": 2,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u12",
+              "value": 30,
+              "progress": 43,
+              "confidence": "on_track",
+              "note": "Formulário digital.",
+              "created_at": "2026-11-06T12:00:00Z"
+            },
+            {
+              "author": "u12",
+              "value": 18,
+              "progress": 77,
+              "confidence": "on_track",
+              "note": "Fotos com GPS.",
+              "created_at": "2026-11-20T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Entregar o App de Fiscalização",
+          "owner": "u8",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 55,
+          "unit": "%",
+          "project": "p5",
+          "confidence": "at_risk",
+          "last_checkin_at": null,
+          "position": 3,
+          "cost": 210000,
+          "checkins": []
+        }
+      ]
+    },
+    {
+      "period": "2026-T4",
+      "title": "Infraestrutura segura e eficiente",
+      "description": "Rede e segurança.",
+      "owner": "u5",
+      "position": 4,
+      "created_by": "u1",
+      "created_at": "2026-09-28T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "key_results": [
+        {
+          "title": "Zerar achados críticos de segurança",
+          "owner": "u5",
+          "kind": "number",
+          "start_value": 8,
+          "target_value": 0,
+          "current_value": 3,
+          "unit": "achados",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": "2026-11-25T12:00:00Z",
+          "position": 1,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u5",
+              "value": 6,
+              "progress": 25,
+              "confidence": "on_track",
+              "note": "Primeira rodada.",
+              "created_at": "2026-11-05T12:00:00Z"
+            },
+            {
+              "author": "u5",
+              "value": 3,
+              "progress": 63,
+              "confidence": "on_track",
+              "note": "Correções.",
+              "created_at": "2026-11-25T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Entregar o Wi-Fi das unidades",
+          "owner": "u5",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 82,
+          "unit": "%",
+          "project": "p6",
+          "confidence": "at_risk",
+          "last_checkin_at": null,
+          "position": 2,
+          "cost": 1200000,
+          "checkins": []
+        },
+        {
+          "title": "Disponibilidade da rede",
+          "owner": "u7",
+          "kind": "number",
+          "start_value": 95,
+          "target_value": 99.5,
+          "current_value": 98.7,
+          "unit": "%",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": "2026-11-30T12:00:00Z",
+          "position": 3,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u7",
+              "value": 98.7,
+              "progress": 82,
+              "confidence": "on_track",
+              "note": "Medição de novembro.",
+              "created_at": "2026-11-30T12:00:00Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "period": "2026-T3",
+      "title": "Migrar a infraestrutura legada",
+      "description": "Trimestre encerrado.",
+      "owner": "u5",
+      "position": 1,
+      "created_by": "u1",
+      "created_at": "2026-09-28T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "key_results": [
+        {
+          "title": "Desligar o servidor antigo",
+          "owner": "u5",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 100,
+          "unit": "%",
+          "project": "p3",
+          "confidence": "on_track",
+          "last_checkin_at": "2026-06-30T12:00:00Z",
+          "position": 1,
+          "cost": null,
+          "checkins": [
+            {
+              "author": "u5",
+              "value": 100,
+              "progress": 100,
+              "confidence": "on_track",
+              "note": "Desligado.",
+              "created_at": "2026-06-30T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "title": "Migrar 100% dos compartilhamentos",
+          "owner": "u5",
+          "kind": "number",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 100,
+          "unit": "%",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": "2026-06-30T12:00:00Z",
+          "position": 2,
+          "cost": 38000,
+          "checkins": [
+            {
+              "author": "u5",
+              "value": 60,
+              "progress": 60,
+              "confidence": "on_track",
+              "note": "",
+              "created_at": "2026-05-15T12:00:00Z"
+            },
+            {
+              "author": "u5",
+              "value": 100,
+              "progress": 100,
+              "confidence": "on_track",
+              "note": "Tudo migrado.",
+              "created_at": "2026-06-30T12:00:00Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "period": "2027-T1",
+      "title": "Escalar o atendimento digital",
+      "description": "Planejado para após o go-live.",
+      "owner": "u14",
+      "position": 1,
+      "created_by": "u1",
+      "created_at": "2026-09-28T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "key_results": [
+        {
+          "title": "Atender 60% das demandas pelo portal",
+          "owner": "u2",
+          "kind": "number",
+          "start_value": 0,
+          "target_value": 60,
+          "current_value": 0,
+          "unit": "%",
+          "project": null,
+          "confidence": "on_track",
+          "last_checkin_at": null,
+          "position": 1,
+          "cost": null,
+          "checkins": []
+        },
+        {
+          "title": "Regularização: plano aprovado e piloto",
+          "owner": "u14",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 15,
+          "unit": "%",
+          "project": "p4",
+          "confidence": "on_track",
+          "last_checkin_at": null,
+          "position": 2,
+          "cost": 620000,
+          "checkins": []
+        },
+        {
+          "title": "Licitações: TAP aprovado",
+          "owner": "u14",
+          "kind": "project",
+          "start_value": 0,
+          "target_value": 100,
+          "current_value": 5,
+          "unit": "%",
+          "project": "p7",
+          "confidence": "on_track",
+          "last_checkin_at": null,
+          "position": 3,
+          "cost": null,
+          "checkins": []
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "ref": "p1t1",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Kick-off do projeto",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2026-08-03",
+      "due_date": "2026-08-03",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Iniciação",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 1.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-08-03T12:00:00Z",
+      "completed_at": "2026-08-03T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p1t2",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t1"
+      ],
+      "title": "Elaborar e aprovar o TAP",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2026-08-04",
+      "due_date": "2026-08-14",
+      "estimate_minutes": 960,
+      "progress": 100,
+      "phase": "Iniciação",
+      "is_milestone": false,
+      "labels": [
+        "governança"
+      ],
+      "position": 2.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-08-14T12:00:00Z",
+      "completed_at": "2026-08-14T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p1t3",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t2"
+      ],
+      "title": "Levantar requisitos com as áreas",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u3",
+      "created_by": "u1",
+      "start_date": "2026-08-17",
+      "due_date": "2026-09-04",
+      "estimate_minutes": 2400,
+      "progress": 100,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [
+        "requisitos"
+      ],
+      "position": 3.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-09-04T12:00:00Z",
+      "completed_at": "2026-09-04T20:00:00Z",
+      "comments": [
+        {
+          "author": "u3",
+          "body": "Entrevistas com 12 áreas concluídas. Ata anexada ao SEI.",
+          "created_at": "2026-09-03T13:00:00Z",
+          "edited_at": null
+        },
+        {
+          "author": "u2",
+          "body": "Ótimo! Pode fechar.",
+          "created_at": "2026-09-04T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p1t4",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t3"
+      ],
+      "title": "Aprovar escopo e cronograma",
+      "description": "",
+      "status": "done",
+      "priority": "urgent",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2026-09-07",
+      "due_date": "2026-09-11",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [
+        "decisão"
+      ],
+      "position": 4.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-09-11T12:00:00Z",
+      "completed_at": "2026-09-11T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p1t5",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t4"
+      ],
+      "title": "Marco: planejamento aprovado",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2026-09-11",
+      "due_date": "2026-09-11",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Planejamento",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 5.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-09-11T12:00:00Z",
+      "completed_at": "2026-09-11T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p1t6",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t5"
+      ],
+      "title": "Desenhar arquitetura da solução",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u3",
+      "created_by": "u1",
+      "start_date": "2026-09-14",
+      "due_date": "2026-10-02",
+      "estimate_minutes": 1800,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [
+        "arquitetura"
+      ],
+      "position": 6.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-10-02T12:00:00Z",
+      "completed_at": "2026-10-02T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p1t7",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t6"
+      ],
+      "title": "Construir protótipo navegável",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u4",
+      "created_by": "u1",
+      "start_date": "2026-10-05",
+      "due_date": "2026-10-23",
+      "estimate_minutes": 3000,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [
+        "ux"
+      ],
+      "position": 7.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-10-23T12:00:00Z",
+      "completed_at": "2026-10-23T20:00:00Z",
+      "comments": [
+        {
+          "author": "u6",
+          "body": "Ficou muito claro para o cidadão. Parabéns!",
+          "created_at": "2026-10-23T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p1t8",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t7"
+      ],
+      "title": "Integrar com o SEI",
+      "description": "Consumir a API do SEI para consultar andamento de processos.\n\n**Bloqueio:** credenciais de homologação pendentes.",
+      "status": "blocked",
+      "priority": "urgent",
+      "assignee": "u4",
+      "created_by": "u1",
+      "start_date": "2026-10-26",
+      "due_date": "2026-12-11",
+      "estimate_minutes": 3600,
+      "progress": 35,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [
+        "integração",
+        "bloqueio-externo"
+      ],
+      "position": 8.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": [
+        {
+          "author": "u4",
+          "body": "Abri chamado com o time do SEI, sem previsão.",
+          "created_at": "2026-11-18T13:00:00Z",
+          "edited_at": null
+        },
+        {
+          "author": "u2",
+          "body": "Escalei para a DITEC. Sigo cobrando.",
+          "created_at": "2026-11-19T13:00:00Z",
+          "edited_at": null
+        },
+        {
+          "author": "u3",
+          "body": "Enquanto isso, sigo com um mock da API.",
+          "created_at": "2026-11-24T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p1t9",
+      "project": "p1",
+      "parent": "p1t8",
+      "sprint": null,
+      "depends_on": [],
+      "title": "Mapear endpoints do SEI",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u4",
+      "created_by": "u1",
+      "start_date": "2026-10-26",
+      "due_date": "2026-11-06",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 9.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-11-06T12:00:00Z",
+      "completed_at": "2026-11-06T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p1t10",
+      "project": "p1",
+      "parent": "p1t8",
+      "sprint": null,
+      "depends_on": [],
+      "title": "Implementar consulta de andamento",
+      "description": "",
+      "status": "doing",
+      "priority": "high",
+      "assignee": "u11",
+      "created_by": "u1",
+      "start_date": "2026-11-09",
+      "due_date": "2026-12-04",
+      "estimate_minutes": 1200,
+      "progress": 40,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 10.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t11",
+      "project": "p1",
+      "parent": "p1t8",
+      "sprint": null,
+      "depends_on": [],
+      "title": "Testes de contrato da integração",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-12-07",
+      "due_date": "2026-12-11",
+      "estimate_minutes": 480,
+      "progress": 0,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 11.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t12",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t7"
+      ],
+      "title": "Desenvolver painel gerencial",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u3",
+      "created_by": "u1",
+      "start_date": "2026-10-26",
+      "due_date": "2026-12-18",
+      "estimate_minutes": 2400,
+      "progress": 55,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [
+        "painel"
+      ],
+      "position": 12.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t13",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t7"
+      ],
+      "title": "Notificações por e-mail",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u11",
+      "created_by": "u1",
+      "start_date": "2026-11-16",
+      "due_date": "2026-12-16",
+      "estimate_minutes": 900,
+      "progress": 30,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [
+        "notificação"
+      ],
+      "position": 13.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t14",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t8",
+        "p1t12"
+      ],
+      "title": "Revisão de segurança e testes de qualidade",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-12-21",
+      "due_date": "2027-01-15",
+      "estimate_minutes": 2000,
+      "progress": 0,
+      "phase": "Monitoramento e controle",
+      "is_milestone": false,
+      "labels": [
+        "segurança",
+        "qualidade"
+      ],
+      "position": 14.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t15",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t14"
+      ],
+      "title": "Homologação com a Ouvidoria",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2027-01-18",
+      "due_date": "2027-02-05",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Monitoramento e controle",
+      "is_milestone": false,
+      "labels": [
+        "homologação"
+      ],
+      "position": 15.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t16",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t15"
+      ],
+      "title": "Marco: homologação aprovada",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2027-02-05",
+      "due_date": "2027-02-05",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Monitoramento e controle",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 16.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t17",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t16"
+      ],
+      "title": "Treinar atendentes",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u3",
+      "created_by": "u1",
+      "start_date": "2027-02-08",
+      "due_date": "2027-02-19",
+      "estimate_minutes": 960,
+      "progress": 0,
+      "phase": "Encerramento",
+      "is_milestone": false,
+      "labels": [
+        "capacitação"
+      ],
+      "position": 17.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t18",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t17"
+      ],
+      "title": "Go-live em produção",
+      "description": "",
+      "status": "todo",
+      "priority": "urgent",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2027-02-26",
+      "due_date": "2027-02-26",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Encerramento",
+      "is_milestone": true,
+      "labels": [
+        "marco",
+        "produção"
+      ],
+      "position": 18.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p1t19",
+      "project": "p1",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p1t18"
+      ],
+      "title": "Entregar termo de encerramento (TEP)",
+      "description": "",
+      "status": "todo",
+      "priority": "low",
+      "assignee": "u2",
+      "created_by": "u1",
+      "start_date": "2027-03-01",
+      "due_date": "2027-03-31",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Encerramento",
+      "is_milestone": false,
+      "labels": [
+        "governança"
+      ],
+      "position": 19.0,
+      "created_at": "2026-08-03T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t1",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s1",
+      "depends_on": [],
+      "title": "Modelar tabelas de imóveis",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u3",
+      "created_by": "u2",
+      "start_date": "2026-10-05",
+      "due_date": "2026-10-09",
+      "estimate_minutes": 900,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "dados"
+      ],
+      "position": 1.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-10-09T12:00:00Z",
+      "completed_at": "2026-10-09T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p2t2",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s1",
+      "depends_on": [
+        "p2t1"
+      ],
+      "title": "Carga inicial do legado",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u5",
+      "created_by": "u2",
+      "start_date": "2026-10-12",
+      "due_date": "2026-10-16",
+      "estimate_minutes": 1200,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "dados",
+        "infra"
+      ],
+      "position": 2.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-10-16T12:00:00Z",
+      "completed_at": "2026-10-16T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p2t3",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s1",
+      "depends_on": [],
+      "title": "Ambiente de homologação",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u2",
+      "start_date": "2026-10-05",
+      "due_date": "2026-10-14",
+      "estimate_minutes": 600,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "infra"
+      ],
+      "position": 3.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-10-14T12:00:00Z",
+      "completed_at": "2026-10-14T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p2t4",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s2",
+      "depends_on": [
+        "p2t2"
+      ],
+      "title": "Tela de busca de imóveis",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u4",
+      "created_by": "u2",
+      "start_date": "2026-10-19",
+      "due_date": "2026-10-30",
+      "estimate_minutes": 1500,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "frontend"
+      ],
+      "position": 4.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-10-30T12:00:00Z",
+      "completed_at": "2026-10-30T20:00:00Z",
+      "comments": [
+        {
+          "author": "u3",
+          "body": "Busca por quadra/lote ficou ótima.",
+          "created_at": "2026-10-29T13:00:00Z",
+          "edited_at": null
+        },
+        {
+          "author": "u4",
+          "body": "Falta só a ordenação por área.",
+          "created_at": "2026-10-30T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p2t5",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s2",
+      "depends_on": [
+        "p2t2"
+      ],
+      "title": "Ficha detalhada do imóvel",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u2",
+      "start_date": "2026-10-19",
+      "due_date": "2026-10-28",
+      "estimate_minutes": 900,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "frontend"
+      ],
+      "position": 5.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-10-28T12:00:00Z",
+      "completed_at": "2026-10-28T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p2t6",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s3",
+      "depends_on": [
+        "p2t4"
+      ],
+      "title": "Filtros por situação e destinação",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u4",
+      "created_by": "u2",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-02",
+      "estimate_minutes": 900,
+      "progress": 70,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "frontend"
+      ],
+      "position": 6.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t7",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s3",
+      "depends_on": [
+        "p2t4"
+      ],
+      "title": "API de exportação CSV",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u3",
+      "created_by": "u2",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-03",
+      "estimate_minutes": 600,
+      "progress": 30,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "backend"
+      ],
+      "position": 7.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t8",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s3",
+      "depends_on": [],
+      "title": "Monitoramento e alertas da base",
+      "description": "Aguardando liberação de acesso ao Grafana corporativo.",
+      "status": "blocked",
+      "priority": "high",
+      "assignee": "u5",
+      "created_by": "u2",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-04",
+      "estimate_minutes": 480,
+      "progress": 10,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "infra"
+      ],
+      "position": 8.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t9",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s4",
+      "depends_on": [
+        "p2t6"
+      ],
+      "title": "Painel de ocupação",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "assignee": "u3",
+      "created_by": "u2",
+      "start_date": "2026-12-07",
+      "due_date": "2026-12-14",
+      "estimate_minutes": 1800,
+      "progress": 0,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "painel"
+      ],
+      "position": 9.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t10",
+      "project": "p2",
+      "parent": null,
+      "sprint": "s4",
+      "depends_on": [
+        "p2t9"
+      ],
+      "title": "Exportar painel em PDF",
+      "description": "",
+      "status": "todo",
+      "priority": "low",
+      "assignee": "u9",
+      "created_by": "u2",
+      "start_date": "2026-12-15",
+      "due_date": "2026-12-18",
+      "estimate_minutes": 600,
+      "progress": 0,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "painel"
+      ],
+      "position": 10.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t11",
+      "project": "p2",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Integração com o mapa do GDF (ideia)",
+      "description": "Sem sprint: fica no backlog.",
+      "status": "todo",
+      "priority": "low",
+      "assignee": null,
+      "created_by": "u2",
+      "start_date": "2027-01-11",
+      "due_date": "2027-01-29",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "ideia"
+      ],
+      "position": 11.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p2t12",
+      "project": "p2",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Corrigir lentidão na listagem",
+      "description": "Prazo vencido: aparece como atrasada em Hoje.",
+      "status": "todo",
+      "priority": "urgent",
+      "assignee": "u9",
+      "created_by": "u2",
+      "start_date": "2026-11-24",
+      "due_date": "2026-11-27",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "bug"
+      ],
+      "position": 12.0,
+      "created_at": "2026-09-21T12:00:00Z",
+      "updated_at": "2026-11-27T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p3t1",
+      "project": "p3",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Inventariar compartilhamentos",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-02-09",
+      "due_date": "2026-03-06",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [],
+      "position": 1.0,
+      "created_at": "2026-02-02T12:00:00Z",
+      "updated_at": "2026-03-06T12:00:00Z",
+      "completed_at": "2026-03-06T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p3t2",
+      "project": "p3",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p3t1"
+      ],
+      "title": "Migrar dados",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-03-09",
+      "due_date": "2026-06-19",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 2.0,
+      "created_at": "2026-02-02T12:00:00Z",
+      "updated_at": "2026-06-19T12:00:00Z",
+      "completed_at": "2026-06-19T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p3t3",
+      "project": "p3",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p3t2"
+      ],
+      "title": "Desligar o servidor antigo",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-06-22",
+      "due_date": "2026-06-30",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 3.0,
+      "created_at": "2026-02-02T12:00:00Z",
+      "updated_at": "2026-06-30T12:00:00Z",
+      "completed_at": "2026-06-30T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p3t4",
+      "project": "p3",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p3t3"
+      ],
+      "title": "Encerrar projeto",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u1",
+      "created_by": "u1",
+      "start_date": "2026-07-31",
+      "due_date": "2026-07-31",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Encerramento",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 4.0,
+      "created_at": "2026-02-02T12:00:00Z",
+      "updated_at": "2026-07-31T12:00:00Z",
+      "completed_at": "2026-07-31T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p4t1",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Kick-off com a Diretoria",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-10-19",
+      "due_date": "2026-10-19",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Iniciação",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 1.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-10-19T12:00:00Z",
+      "completed_at": "2026-10-19T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p4t2",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t1"
+      ],
+      "title": "Termo de abertura (TAP)",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-10-20",
+      "due_date": "2026-10-30",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Iniciação",
+      "is_milestone": false,
+      "labels": [
+        "governança"
+      ],
+      "position": 2.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-10-30T12:00:00Z",
+      "completed_at": "2026-10-30T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p4t3",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t2"
+      ],
+      "title": "Mapear o processo atual (AS-IS)",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u7",
+      "created_by": "u14",
+      "start_date": "2026-11-02",
+      "due_date": "2026-11-20",
+      "estimate_minutes": 2400,
+      "progress": 100,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [
+        "processo"
+      ],
+      "position": 3.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-11-20T12:00:00Z",
+      "completed_at": "2026-11-20T20:00:00Z",
+      "comments": [
+        {
+          "author": "u7",
+          "body": "Fluxo atual tem 23 etapas manuais.",
+          "created_at": "2026-11-18T13:00:00Z",
+          "edited_at": null
+        },
+        {
+          "author": "u12",
+          "body": "Vamos priorizar as 5 que mais atrasam.",
+          "created_at": "2026-11-19T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p4t4",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t3"
+      ],
+      "title": "Desenhar o processo futuro (TO-BE)",
+      "description": "",
+      "status": "doing",
+      "priority": "high",
+      "assignee": "u7",
+      "created_by": "u14",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-11",
+      "estimate_minutes": 2400,
+      "progress": 45,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [
+        "processo"
+      ],
+      "position": 4.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t5",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t3"
+      ],
+      "title": "Levantar requisitos não funcionais",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u13",
+      "created_by": "u14",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-09",
+      "estimate_minutes": 1200,
+      "progress": 60,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [],
+      "position": 5.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t6",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t4",
+        "p4t5"
+      ],
+      "title": "Plano do projeto e cronograma",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-12-14",
+      "due_date": "2026-12-23",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [
+        "governança"
+      ],
+      "position": 6.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t7",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t6"
+      ],
+      "title": "Marco: plano aprovado",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-12-23",
+      "due_date": "2026-12-23",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Planejamento",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 7.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t8",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t7"
+      ],
+      "title": "Construir o requerimento online",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u14",
+      "start_date": "2027-01-11",
+      "due_date": "2027-03-05",
+      "estimate_minutes": 6000,
+      "progress": 0,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 8.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t9",
+      "project": "p4",
+      "parent": "p4t8",
+      "sprint": null,
+      "depends_on": [],
+      "title": "Formulário do requerimento",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u14",
+      "start_date": "2027-01-11",
+      "due_date": "2027-02-05",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 9.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t10",
+      "project": "p4",
+      "parent": "p4t8",
+      "sprint": null,
+      "depends_on": [],
+      "title": "Upload e validação de documentos",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u14",
+      "start_date": "2027-02-08",
+      "due_date": "2027-03-05",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 10.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t11",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t7"
+      ],
+      "title": "Integração com o cartório",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u13",
+      "created_by": "u14",
+      "start_date": "2027-02-01",
+      "due_date": "2027-03-26",
+      "estimate_minutes": 4800,
+      "progress": 0,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [
+        "integração"
+      ],
+      "position": 11.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t12",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t8",
+        "p4t11"
+      ],
+      "title": "Testes de aceitação",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u12",
+      "created_by": "u14",
+      "start_date": "2027-03-29",
+      "due_date": "2027-04-16",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Monitoramento e controle",
+      "is_milestone": false,
+      "labels": [],
+      "position": 12.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p4t13",
+      "project": "p4",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p4t12"
+      ],
+      "title": "Lançamento",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2027-04-30",
+      "due_date": "2027-04-30",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Encerramento",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 13.0,
+      "created_at": "2026-10-13T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p5t1",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s5",
+      "depends_on": [],
+      "title": "Login com matrícula",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u13",
+      "created_by": "u8",
+      "start_date": "2026-10-26",
+      "due_date": "2026-10-30",
+      "estimate_minutes": 600,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "auth"
+      ],
+      "position": 1.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-10-30T12:00:00Z",
+      "completed_at": "2026-10-30T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t2",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s5",
+      "depends_on": [
+        "p5t1"
+      ],
+      "title": "Formulário de vistoria",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u4",
+      "created_by": "u8",
+      "start_date": "2026-11-02",
+      "due_date": "2026-11-06",
+      "estimate_minutes": 1200,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 2.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-11-06T12:00:00Z",
+      "completed_at": "2026-11-06T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t3",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s5",
+      "depends_on": [
+        "p5t1"
+      ],
+      "title": "Lista de vistorias do dia",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u13",
+      "created_by": "u8",
+      "start_date": "2026-11-02",
+      "due_date": "2026-11-06",
+      "estimate_minutes": 600,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 3.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-11-06T12:00:00Z",
+      "completed_at": "2026-11-06T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t4",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s6",
+      "depends_on": [
+        "p5t2"
+      ],
+      "title": "Câmera e galeria",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u4",
+      "created_by": "u8",
+      "start_date": "2026-11-09",
+      "due_date": "2026-11-17",
+      "estimate_minutes": 900,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "mídia"
+      ],
+      "position": 4.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-11-17T12:00:00Z",
+      "completed_at": "2026-11-17T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t5",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s6",
+      "depends_on": [
+        "p5t4"
+      ],
+      "title": "Coordenadas GPS na foto",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u13",
+      "created_by": "u8",
+      "start_date": "2026-11-18",
+      "due_date": "2026-11-20",
+      "estimate_minutes": 600,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "gps"
+      ],
+      "position": 5.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-11-20T12:00:00Z",
+      "completed_at": "2026-11-20T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t6",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s6",
+      "depends_on": [],
+      "title": "Compressão das fotos",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u4",
+      "created_by": "u8",
+      "start_date": "2026-11-12",
+      "due_date": "2026-11-20",
+      "estimate_minutes": 480,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 6.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-11-20T12:00:00Z",
+      "completed_at": "2026-11-20T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t7",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s7",
+      "depends_on": [],
+      "title": "Banco local para modo offline",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u13",
+      "created_by": "u8",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-01",
+      "estimate_minutes": 1200,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "offline"
+      ],
+      "position": 7.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-12-01T12:00:00Z",
+      "completed_at": "2026-12-01T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p5t8",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s7",
+      "depends_on": [
+        "p5t7"
+      ],
+      "title": "Sincronização em segundo plano",
+      "description": "",
+      "status": "doing",
+      "priority": "urgent",
+      "assignee": "u13",
+      "created_by": "u8",
+      "start_date": "2026-12-02",
+      "due_date": "2026-12-04",
+      "estimate_minutes": 1200,
+      "progress": 40,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "offline"
+      ],
+      "position": 8.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": [
+        {
+          "author": "u11",
+          "body": "Conflito quando duas pessoas editam a mesma vistoria.",
+          "created_at": "2026-12-01T13:00:00Z",
+          "edited_at": null
+        },
+        {
+          "author": "u13",
+          "body": "Vou usar 'último a salvar vence' e registrar no histórico.",
+          "created_at": "2026-12-02T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p5t9",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s7",
+      "depends_on": [],
+      "title": "Testes em aparelhos antigos",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u11",
+      "created_by": "u8",
+      "start_date": "2026-11-25",
+      "due_date": "2026-12-04",
+      "estimate_minutes": 600,
+      "progress": 50,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "qualidade"
+      ],
+      "position": 9.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p5t10",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s8",
+      "depends_on": [
+        "p5t8"
+      ],
+      "title": "Assinatura digital do autuado",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "assignee": "u4",
+      "created_by": "u8",
+      "start_date": "2026-12-07",
+      "due_date": "2026-12-14",
+      "estimate_minutes": 1500,
+      "progress": 0,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 10.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p5t11",
+      "project": "p5",
+      "parent": null,
+      "sprint": "s8",
+      "depends_on": [
+        "p5t10"
+      ],
+      "title": "Piloto com 10 fiscais",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "assignee": "u12",
+      "created_by": "u8",
+      "start_date": "2026-12-15",
+      "due_date": "2026-12-18",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "piloto"
+      ],
+      "position": 11.0,
+      "created_at": "2026-09-07T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p6t1",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Assinatura do contrato",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-05-15",
+      "due_date": "2026-05-15",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Iniciação",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 1.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-05-15T12:00:00Z",
+      "completed_at": "2026-05-15T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p6t2",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t1"
+      ],
+      "title": "Site survey das unidades",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u7",
+      "created_by": "u1",
+      "start_date": "2026-05-18",
+      "due_date": "2026-06-19",
+      "estimate_minutes": 4800,
+      "progress": 100,
+      "phase": "Planejamento",
+      "is_milestone": false,
+      "labels": [],
+      "position": 2.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-06-19T12:00:00Z",
+      "completed_at": "2026-06-19T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p6t3",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t2"
+      ],
+      "title": "Instalar pontos de acesso — lote 1 (6 unidades)",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u7",
+      "created_by": "u1",
+      "start_date": "2026-06-22",
+      "due_date": "2026-08-28",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 3.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-08-28T12:00:00Z",
+      "completed_at": "2026-08-28T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p6t4",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t3"
+      ],
+      "title": "Instalar pontos de acesso — lote 2 (6 unidades)",
+      "description": "",
+      "status": "done",
+      "priority": "high",
+      "assignee": "u7",
+      "created_by": "u1",
+      "start_date": "2026-08-31",
+      "due_date": "2026-11-13",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 4.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-11-13T12:00:00Z",
+      "completed_at": "2026-11-13T20:00:00Z",
+      "comments": [
+        {
+          "author": "u7",
+          "body": "Unidade de Taguatinga atrasou por obra no prédio.",
+          "created_at": "2026-10-20T13:00:00Z",
+          "edited_at": null
+        }
+      ]
+    },
+    {
+      "ref": "p6t5",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t3"
+      ],
+      "title": "Configurar controladora central",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-09-14",
+      "due_date": "2026-10-30",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Execução",
+      "is_milestone": false,
+      "labels": [],
+      "position": 5.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-10-30T12:00:00Z",
+      "completed_at": "2026-10-30T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p6t6",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t4",
+        "p6t5"
+      ],
+      "title": "Medir cobertura e desempenho",
+      "description": "",
+      "status": "doing",
+      "priority": "high",
+      "assignee": "u11",
+      "created_by": "u1",
+      "start_date": "2026-11-16",
+      "due_date": "2026-12-11",
+      "estimate_minutes": null,
+      "progress": 60,
+      "phase": "Monitoramento e controle",
+      "is_milestone": false,
+      "labels": [
+        "qualidade"
+      ],
+      "position": 6.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p6t7",
+      "project": "p6",
+      "parent": "p6t6",
+      "sprint": null,
+      "depends_on": [],
+      "title": "Corrigir pontos cegos apontados na medição",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u7",
+      "created_by": "u1",
+      "start_date": "2026-11-23",
+      "due_date": "2026-12-04",
+      "estimate_minutes": null,
+      "progress": 40,
+      "phase": "Monitoramento e controle",
+      "is_milestone": false,
+      "labels": [],
+      "position": 7.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p6t8",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t6"
+      ],
+      "title": "Aceite definitivo do fornecedor",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-12-14",
+      "due_date": "2026-12-18",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Encerramento",
+      "is_milestone": false,
+      "labels": [
+        "contrato"
+      ],
+      "position": 8.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p6t9",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p6t8"
+      ],
+      "title": "Marco: rede entregue",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-12-18",
+      "due_date": "2026-12-18",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Encerramento",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 9.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p6t10",
+      "project": "p6",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Relatório de monitoramento mensal",
+      "description": "Prazo vencido: aparece como atrasada.",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u5",
+      "created_by": "u1",
+      "start_date": "2026-11-23",
+      "due_date": "2026-11-30",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Monitoramento e controle",
+      "is_milestone": false,
+      "labels": [
+        "atrasada"
+      ],
+      "position": 10.0,
+      "created_at": "2026-05-04T12:00:00Z",
+      "updated_at": "2026-11-30T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p7t1",
+      "project": "p7",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Reunião de abertura",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-11-25",
+      "due_date": "2026-11-25",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": "Iniciação",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 1.0,
+      "created_at": "2026-11-23T12:00:00Z",
+      "updated_at": "2026-11-25T12:00:00Z",
+      "completed_at": "2026-11-25T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p7t2",
+      "project": "p7",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p7t1"
+      ],
+      "title": "Rascunho do TAP",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-11-26",
+      "due_date": "2026-12-09",
+      "estimate_minutes": null,
+      "progress": 50,
+      "phase": "Iniciação",
+      "is_milestone": false,
+      "labels": [
+        "governança"
+      ],
+      "position": 2.0,
+      "created_at": "2026-11-23T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p7t3",
+      "project": "p7",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p7t1"
+      ],
+      "title": "Benchmark com outros órgãos",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u7",
+      "created_by": "u14",
+      "start_date": "2026-11-30",
+      "due_date": "2026-12-18",
+      "estimate_minutes": null,
+      "progress": 20,
+      "phase": "Iniciação",
+      "is_milestone": false,
+      "labels": [],
+      "position": 3.0,
+      "created_at": "2026-11-23T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p7t4",
+      "project": "p7",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p7t2",
+        "p7t3"
+      ],
+      "title": "Aprovação do TAP pela Diretoria",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": "u14",
+      "created_by": "u14",
+      "start_date": "2026-12-21",
+      "due_date": "2026-12-21",
+      "estimate_minutes": null,
+      "progress": 0,
+      "phase": "Iniciação",
+      "is_milestone": true,
+      "labels": [
+        "marco"
+      ],
+      "position": 4.0,
+      "created_at": "2026-11-23T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "p8t1",
+      "project": "p8",
+      "parent": null,
+      "sprint": "s9",
+      "depends_on": [],
+      "title": "Calcular indicadores",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u2",
+      "start_date": "2026-08-17",
+      "due_date": "2026-08-26",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 1.0,
+      "created_at": "2026-08-10T12:00:00Z",
+      "updated_at": "2026-08-26T12:00:00Z",
+      "completed_at": "2026-08-26T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p8t2",
+      "project": "p8",
+      "parent": null,
+      "sprint": "s9",
+      "depends_on": [],
+      "title": "Carga automática mensal",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u2",
+      "start_date": "2026-08-20",
+      "due_date": "2026-08-28",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 2.0,
+      "created_at": "2026-08-10T12:00:00Z",
+      "updated_at": "2026-08-28T12:00:00Z",
+      "completed_at": "2026-08-28T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p8t3",
+      "project": "p8",
+      "parent": null,
+      "sprint": "s10",
+      "depends_on": [
+        "p8t1",
+        "p8t2"
+      ],
+      "title": "Painel navegável",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u9",
+      "created_by": "u2",
+      "start_date": "2026-08-31",
+      "due_date": "2026-09-11",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 3.0,
+      "created_at": "2026-08-10T12:00:00Z",
+      "updated_at": "2026-09-11T12:00:00Z",
+      "completed_at": "2026-09-11T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p8t4",
+      "project": "p8",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [
+        "p8t3"
+      ],
+      "title": "Treinar a Diretoria",
+      "description": "",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "u3",
+      "created_by": "u2",
+      "start_date": "2026-09-14",
+      "due_date": "2026-09-18",
+      "estimate_minutes": null,
+      "progress": 100,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [],
+      "position": 4.0,
+      "created_at": "2026-08-10T12:00:00Z",
+      "updated_at": "2026-09-18T12:00:00Z",
+      "completed_at": "2026-09-18T20:00:00Z",
+      "comments": []
+    },
+    {
+      "ref": "p8t5",
+      "project": "p8",
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "title": "Entregar documentação final",
+      "description": "",
+      "status": "doing",
+      "priority": "medium",
+      "assignee": "u3",
+      "created_by": "u2",
+      "start_date": "2026-11-30",
+      "due_date": "2026-12-10",
+      "estimate_minutes": null,
+      "progress": 70,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "encerramento"
+      ],
+      "position": 5.0,
+      "created_at": "2026-08-10T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": []
+    },
+    {
+      "ref": "pt1",
+      "project": null,
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "description": "",
+      "assignee": "u1",
+      "created_by": "u1",
+      "estimate_minutes": null,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "pessoal"
+      ],
+      "position": 1,
+      "created_at": "2026-11-30T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": [],
+      "title": "Preparar apresentação da plataforma para a Diretoria",
+      "status": "doing",
+      "priority": "high",
+      "start_date": "2026-11-30",
+      "due_date": "2026-12-03",
+      "progress": 50
+    },
+    {
+      "ref": "pt2",
+      "project": null,
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "description": "",
+      "assignee": "u1",
+      "created_by": "u1",
+      "estimate_minutes": null,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "pessoal"
+      ],
+      "position": 2,
+      "created_at": "2026-12-14T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": [],
+      "title": "Renovar certificado digital",
+      "status": "todo",
+      "priority": "medium",
+      "start_date": "2026-12-14",
+      "due_date": "2026-12-18",
+      "progress": 0
+    },
+    {
+      "ref": "pt3",
+      "project": null,
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "description": "",
+      "assignee": "u1",
+      "created_by": "u1",
+      "estimate_minutes": null,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "pessoal"
+      ],
+      "position": 3,
+      "created_at": "2026-12-07T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": [],
+      "title": "Ler o relatório trimestral",
+      "status": "todo",
+      "priority": "low",
+      "start_date": "2026-12-07",
+      "due_date": "2026-12-11",
+      "progress": 0
+    },
+    {
+      "ref": "pt4",
+      "project": null,
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "description": "",
+      "assignee": "u1",
+      "created_by": "u1",
+      "estimate_minutes": null,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "pessoal"
+      ],
+      "position": 4,
+      "created_at": "2026-11-26T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": null,
+      "comments": [],
+      "title": "Responder a Ouvidoria",
+      "status": "todo",
+      "priority": "urgent",
+      "start_date": "2026-11-26",
+      "due_date": "2026-12-01",
+      "progress": 0
+    },
+    {
+      "ref": "pt5",
+      "project": null,
+      "parent": null,
+      "sprint": null,
+      "depends_on": [],
+      "description": "",
+      "assignee": "u1",
+      "created_by": "u1",
+      "estimate_minutes": null,
+      "phase": null,
+      "is_milestone": false,
+      "labels": [
+        "pessoal"
+      ],
+      "position": 5,
+      "created_at": "2026-11-23T12:00:00Z",
+      "updated_at": "2026-12-02T12:00:00Z",
+      "completed_at": "2026-11-27T20:00:00Z",
+      "comments": [],
+      "title": "Agendar 1:1 com a equipe",
+      "status": "done",
+      "priority": "medium",
+      "start_date": "2026-11-23",
+      "due_date": "2026-11-27",
+      "progress": 100
+    }
+  ],
+  "activity": [
+    {
+      "project": "p1",
+      "task": null,
+      "actor": "u1",
+      "kind": "project.created",
+      "data": {
+        "name": "Portal de Atendimento ao Cidadão"
+      },
+      "via": "manual",
+      "created_at": "2026-08-03T12:00:00Z"
+    },
+    {
+      "project": "p2",
+      "task": null,
+      "actor": "u2",
+      "kind": "project.created",
+      "data": {
+        "name": "Plataforma de Dados Imobiliários"
+      },
+      "via": "manual",
+      "created_at": "2026-09-21T12:00:00Z"
+    },
+    {
+      "project": "p3",
+      "task": null,
+      "actor": "u1",
+      "kind": "project.created",
+      "data": {
+        "name": "Migração do Servidor de Arquivos"
+      },
+      "via": "manual",
+      "created_at": "2026-02-02T12:00:00Z"
+    },
+    {
+      "project": "p4",
+      "task": null,
+      "actor": "u14",
+      "kind": "project.created",
+      "data": {
+        "name": "Regularização Fundiária Digital"
+      },
+      "via": "manual",
+      "created_at": "2026-10-13T12:00:00Z"
+    },
+    {
+      "project": "p5",
+      "task": null,
+      "actor": "u8",
+      "kind": "project.created",
+      "data": {
+        "name": "App de Fiscalização em Campo"
+      },
+      "via": "manual",
+      "created_at": "2026-09-07T12:00:00Z"
+    },
+    {
+      "project": "p6",
+      "task": null,
+      "actor": "u1",
+      "kind": "project.created",
+      "data": {
+        "name": "Modernização da Rede Wi-Fi das Unidades"
+      },
+      "via": "manual",
+      "created_at": "2026-05-04T12:00:00Z"
+    },
+    {
+      "project": "p7",
+      "task": null,
+      "actor": "u14",
+      "kind": "project.created",
+      "data": {
+        "name": "Novo Sistema de Licitações"
+      },
+      "via": "manual",
+      "created_at": "2026-11-23T12:00:00Z"
+    },
+    {
+      "project": "p8",
+      "task": null,
+      "actor": "u2",
+      "kind": "project.created",
+      "data": {
+        "name": "Painel de Indicadores da Diretoria"
+      },
+      "via": "manual",
+      "created_at": "2026-08-10T12:00:00Z"
+    },
+    {
+      "project": "p1",
+      "task": "p1t7",
+      "actor": "u4",
+      "kind": "task.status_changed",
+      "data": {
+        "from": "doing",
+        "to": "done"
+      },
+      "via": "manual",
+      "created_at": "2026-10-23T12:00:00Z"
+    },
+    {
+      "project": "p1",
+      "task": "p1t8",
+      "actor": "u4",
+      "kind": "task.status_changed",
+      "data": {
+        "from": "doing",
+        "to": "blocked"
+      },
+      "via": "manual",
+      "created_at": "2026-11-18T12:00:00Z"
+    },
+    {
+      "project": "p1",
+      "task": null,
+      "actor": "u2",
+      "kind": "project.status_note",
+      "data": {
+        "state": "late"
+      },
+      "via": "manual",
+      "created_at": "2026-11-30T12:00:00Z"
+    },
+    {
+      "project": "p2",
+      "task": null,
+      "actor": "u3",
+      "kind": "sprint.started",
+      "data": {
+        "number": 3
+      },
+      "via": "manual",
+      "created_at": "2026-11-23T12:00:00Z"
+    },
+    {
+      "project": "p5",
+      "task": null,
+      "actor": "u8",
+      "kind": "sprint.started",
+      "data": {
+        "number": 3
+      },
+      "via": "manual",
+      "created_at": "2026-11-23T12:00:00Z"
+    },
+    {
+      "project": "p2",
+      "task": "p2t6",
+      "actor": "u4",
+      "kind": "task.updated",
+      "data": {
+        "fields": [
+          "progress"
+        ]
+      },
+      "via": "assistant",
+      "created_at": "2026-12-01T12:00:00Z"
+    }
+  ]
+}
